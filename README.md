@@ -1,2 +1,68 @@
 # california-emissions-inventory-intelligence
 An independent environmental engineering platform for California emissions inventory development, paved road dust estimation, scientific QA/QC, and geospatial analysis using Python, PostgreSQL, FastAPI, React, and ArcGIS.
+
+## Current scope
+
+**California Emissions Inventory Intelligence (CEII)** is independent research with no agency affiliation or endorsement. The platform above is the project direction. This foundation delivers only a service-status page, two API probes, disposable local PostgreSQL and an offline [feasibility review](research/scientific-data-feasibility.md). No inventory has been published. Database readiness says nothing about scientific validity.
+
+The study concerns uncontrolled primary PM10 and PM2.5 from entrained paved road dust in Riverside County, California, in 2023. See the [source registry](data/README.md), [architecture and roadmap](docs/architecture.md), [QA checklist](docs/qa.md), [deployment review](docs/deployment.md) and [local evidence](reports/foundation.md).
+
+## Fresh development setup
+
+Use Linux, Git, Node 22 LTS from 22.13 (tested 22.23.4 with npm 10.9.9), uv 0.14.0, Python 3.12.16 via uv, Python 3.11+ for the standalone scripts, Docker Engine with Compose and a Chromium-capable host. First install requires public package access. Start in the checkout root on the reviewed branch. Commands assume a clean shell without inherited database, Compose, Vite or origin overrides. Keep each lock with its own project.
+
+```sh
+git status --short --branch
+ss -ltn | grep -E ':(5173|4173|8000|55432)\b' || true
+docker compose ls
+docker ps -a --filter label=com.docker.compose.project=ceii01
+docker volume ls --filter name=ceii01
+uv python install 3.12.16 --no-bin
+python3 scripts/local.py
+docker compose config --quiet
+docker compose up -d --wait --wait-timeout 90 db
+docker compose exec -T db pg_isready -U ceii_dev -d ceii_dev
+docker compose exec -T db psql -U ceii_test -d ceii_test -c 'SELECT 1'
+(cd apps/api && uv sync --locked)
+(cd apps/web && npm ci)
+(cd e2e && npm ci && npx playwright install chromium)
+```
+
+Before generating credentials, confirm the project and ports are free. When using a project-local uv binary in .tools, set the following in each terminal at the root before running setup. A checkout with uv on PATH can omit this block.
+
+```sh
+export PATH="$PWD/.tools:$PATH" UV_CACHE_DIR="$PWD/.cache/uv" UV_PYTHON_INSTALL_DIR="$PWD/.tools/python"
+```
+
+The generator creates four ignored files with mode 0600 and refuses existing files. Compose reads root `.env`, the API reads `apps/api/.env` and test startup plus Alembic read only `CEII_TEST_URL` from `apps/api/.env.test` for their database. Vite reads `apps/web/.env` at build or dev startup. The examples describe formats, with blank passwords intentionally unusable. The test login is created only on initial database volume startup.
+
+### Run checks before starting interactive servers
+
+```sh
+sh scripts/api-check.sh
+sh scripts/web-check.sh
+python3 research/worksheet.py --manifest
+python3 -m unittest discover -s research
+(cd e2e && npm run test:e2e)
+```
+
+The API check runs lint, format, mypy, pytest including required PostgreSQL, then Alembic heads, upgrade head and current on ceii_test only. Playwright starts and closes a test API and a fresh production build preview, refuses to reuse occupied ports and leaves the database running. See [scientific reproduction](data/README.md) for the separate real-file gate. The manifest-only command works without provider files.
+
+### Run interactively
+
+Use separate terminals from the root. Start the API, then choose dev or built preview.
+
+```sh
+(cd apps/api && uv run --locked uvicorn ceii.main:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log)
+(cd apps/web && npm run dev -- --host 127.0.0.1 --port 5173)
+(cd apps/web && npm run build && npm run preview -- --host 127.0.0.1 --port 4173)
+```
+
+Open http://127.0.0.1:5173 or http://127.0.0.1:4173 and inspect http://127.0.0.1:8000/health and http://127.0.0.1:8000/ready. With VS Code Remote SSH forward 8000 and the chosen UI port privately. No DB forwarding is required. If using localhost, add `ORIGINS=http://localhost:5173,http://localhost:4173,http://127.0.0.1:5173,http://127.0.0.1:4173` to the API file and use `VITE_API_BASE_URL=http://localhost:8000` in the web file. Restart API and rebuild. Match browser-visible host and ports exactly.
+
+### Conflicts, recovery and shutdown
+
+- If 55432 is busy, use `python3 scripts/local.py --pg-port 55433` on first setup after checking availability. The container still listens on 5432. To isolate a new volume set `export COMPOSE_PROJECT_NAME=ceii01review` before any Compose commands. Check names first. Do not share credentials or volumes across installations.
+- For interactive port overrides change the CLI ports, corresponding ORIGINS and public API URL together and rebuild. Automated browser tests use fixed 4173 and 8000 and require them free. Keep other applications running and use a free isolated host if needed.
+- Check `docker compose ps`, `docker compose port db 5432` and the readiness commands above. Never print expanded Compose configuration. If initialization failed or credentials were lost, preserve the old volume and files, restore matching secrets from secure storage or use a fresh directory and unused project name and port. Recreating a container does not change passwords in an existing volume.
+- Use Ctrl+C in each interactive terminal. Confirm project ownership, then `docker compose stop db`. Restart with the same up command. Keep the named volume. If Chromium lacks host libraries use a supported preconfigured runner. No machine-wide installation is required by these scripts.
