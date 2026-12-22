@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 410" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#bad6ce"/><stop offset=".64" stop-color="#ffe7b2"/>
+    </linearGradient>
+    <pattern id="lines" width="5" height="5" patternUnits="userSpaceOnUse">
+      <path d="M0 0h5" stroke="#805f43" opacity=".25"/>
+    </pattern>
+    <g id="pole" fill="none" stroke="#203f3b" stroke-width="2">
+      <path d="M0 0v-100m-15 8h30m-12 8 9-8m-15 8-9-8M-12-96v4m24-4v4"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h540v410H0z"/>
+  <circle cx="335" cy="122" r="66" fill="#fa974f"/>
+  <circle cx="335" cy="122" r="66" fill="url(#lines)"/>
+  <path fill="#fff5d6" d="m0 101 134-6 43 4 111 3zM356 77l78-6 106 1v6zM170 133l124-4 51 5z"/>
+  <path fill="#a1b5a2" d="M0 106l89 40 48-16 13 2 55-35 62 46 27-4 61 24 97-58 88 25v117H0z"/>
+  <path fill="#769790" d="M0 191l110-38 18 4 78-59-19 46 52 39 61-9 61-30 17 3 76-44 31 19 55-33v156H0z"/>
+  <path fill="#476e67" d="M0 132l54 17 100 53 99 19 93-35 63-9 77-42 54-11v147H0z"/>
+  <path fill="#284f49" d="M0 173l80 17 79 35 94 8 116-21 87-36 84-12v131H0z"/>
+  <path fill="#dbac66" d="M0 226l90 5 108 9 132-5 210-21v196H0z"/>
+  <path fill="#b9804c" d="M0 250l234 3L0 298zm540-10-259 10 259 42zM0 311l187-39L0 367zm540-4L286 264l254 98z"/>
+  <path fill="#f0cf86" d="M0 384q345-144 246-144h13q45 0 238 170H0z"/>
+  <path fill="#334d49" d="M0 410q338-164 247-170h10q26 0 197 170z"/>
+  <path fill="none" stroke="#fff2c3" stroke-width="3" d="M22 410q322-165 225-170m185 170Q287 245 257 240"/>
+  <path fill="#ffc155" d="m218 410 29-56h5l-19 56zm36-76 9-25h3l-7 25zm13-36 3-16h2l-2 16zm3-24 1-10 1 10z"/>
+  <use href="#pole" transform="translate(483 315) scale(1.86)"/>
+  <use href="#pole" transform="translate(376 277) scale(.98)"/>
+  <use href="#pole" transform="translate(326 259) scale(.58)"/>
+  <use href="#pole" transform="translate(299 251) scale(.35)"/>
+  <path fill="none" stroke="#203f3b" stroke-width="1.2" d="M560 59Q495 140 460 144Q406 188 364 187Q344 206 319 206L295 219 274 231M560 105Q534 135 505 144Q435 189 388 187Q356 206 333 206L303 219 275 231"/>
+</svg>

@@ -1,0 +1,26 @@
+# Verification and traceability
+
+Use the [setup](../README.md) on a disposable project. Run `sh scripts/api-check.sh`, `sh scripts/web-check.sh` and `(cd e2e && npm run test:e2e)`. A missing test URL or failed real probe fails the API suite. Inspect pytest -ra for skips. No retry or remote provider access is needed for the browser scenarios. The first scenario uses real responses and axe, the second intercepts a single 503 at mobile width. Tool downloads and package resolution still need network access.
+
+| Question | Evidence and check | Residual gap |
+|---|---|---|
+| Can the API survive failure? | apps/api/tests/test_app.py and real stop/start below | Production networking |
+| Does the page use the real DB? | e2e/service.spec.ts, test_app factory, SELECT 1 | Hosted CORS and latency |
+| Can users recover? | App.test.tsx, focus and Enter in Playwright, axe | Human assistive technology review |
+| Is the service reproducible? | Lock hashes, clean run in reports/foundation.md and checks.yml | Remote runner |
+| Is hosting configured? | render.yaml, apps/web/vercel.json, docs/deployment.md | Approval and provider validation |
+| Are inputs traceable? | data/manifest.json, data/README.md and worksheet.py --extract | Redistribution and revision review |
+| Is arithmetic consistent? | research/scientific-data-feasibility.md, worksheet.py and test_worksheet.py | Table 13 Major and hidden precision |
+| Are geometry and mobile comparable? | Optional archive and CSV checks in worksheet.py | Subcounty geography, activity reconciliation |
+
+## Owner checklist
+
+1. Verify Git branch, base and untracked paths. Review every proposed file before staging. Confirm no generated environment, original, extracted row file or secret is included. Check `git diff --check` and separately inspect untracked files.
+2. Start the API and production preview from README.md. Open http://127.0.0.1:4173. Inspect GET /health and /ready and JS/CSS responses in developer tools. Expect 200 and the matching one-field schemas. Confirm the inventory is unpublished, focus is visible with Tab and Enter activates Retry check. Inspect at desktop and 375 px. Check screen-reader announcement on state change.
+3. Only on a private disposable instance with no other clients, verify `docker compose ps db`, `docker compose port db 5432` and `docker inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' ceii01-db-1` match the intended directory, ceii01 and 127.0.0.1:55432. Check `docker compose exec -T db psql -U ceii_test -d ceii_test -Atc 'SELECT current_database(), current_user'`. Both fields must be ceii_test. If ownership is unclear, skip the stop test and use the controlled browser scenario.
+4. Run `docker compose stop db` only for that verified isolated service. Use `curl -i --max-time 7 http://127.0.0.1:8000/health` and the same command for /ready. Expect live 200 and sanitized unavailable 503. Tab and Enter should announce the database failure. Always restore with `docker compose up -d --wait --wait-timeout 90 db`, then retry and expect ready 200. End interactive processes and stop only your own service. Retain volumes.
+5. Follow data/README.md. Check the cover and PDF hash. Read p. 5 exponents, p. 7 Riverside, pp. 10–11 both MD rows, p. 13 scaling, pp. 14–15 factors, pp. 23–26 reference cells and p. 33 Step 6 visually. Compare MD/MOJ Freeway 19.21 and 2.88 and Major 31.01 in the external example. Confirm report denominators and units. Check Caltrans PDF page 93 and EMFAC lines 1–12. Record any changed source as a separate version.
+
+## Policy
+
+Reject incomplete, duplicate, nonfinite, negative, cross-vintage or unit-incompatible inputs. Preserve reported zero, missing and suppressed distinctly. Missing or suppressed measurements block arithmetic and retain the original token in the raw record. Require separate share sums, nested particle bounds, conservation and a named reference per difference. Report exceptions even when aggregate impact is small. Never approve scientific work from application tests. Review dependency advisories separately for deployed and development packages before promotion.

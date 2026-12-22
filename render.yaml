@@ -1,0 +1,33 @@
+# Design review only. A Blueprint sync would create paid resources.
+services:
+  - type: web
+    name: ceii-api
+    runtime: python
+    rootDir: apps/api
+    branch: main
+    region: oregon
+    plan: starter
+    autoDeployTrigger: "off"
+    buildCommand: uv sync --locked --no-dev
+    startCommand: uv run --locked --no-dev uvicorn ceii.main:create_app --factory --host 0.0.0.0 --port "$PORT" --no-access-log
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.16"
+      - key: UV_VERSION
+        value: "0.14.0"
+      - key: ENVIRONMENT
+        value: production
+      - key: ORIGINS
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ceii-data
+          property: connectionString
+databases:
+  - name: ceii-data
+    plan: basic-256mb
+    region: oregon
+    postgresMajorVersion: "18"
+    diskSizeGB: 5
+    ipAllowList: []
