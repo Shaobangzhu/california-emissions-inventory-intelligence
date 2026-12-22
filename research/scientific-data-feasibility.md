@@ -18,7 +18,7 @@ The local CSV has 16 unique year/GEOID/basin/district/road keys, zero blank fiel
 
 ## Method and input dimensions
 
-Resuspension of loose material by vehicle travel on public and industrial paved roads is the target. Page 4 excludes construction, exhaust, brake and tire wear and supplies no annual method for unspecified roads. Silt loading represents surface material up to 75 µm per area. CARB identifies 83 tests behind the regression. Use the following daily precipitation adjustment from [EPA AP-42 `13.2.1](https://www.epa.gov/sites/default/files/2020-10/documents/13.2.1_paved_roads.pdf), January 2011, pp. 4–5, Table 13.2.1-1 and Eq. 2, as printed on CARB p. 5.
+Resuspension of loose material by vehicle travel on public and industrial paved roads is the target. Page 4 excludes construction, exhaust, brake and tire wear and supplies no annual method for unspecified roads. Silt loading represents surface material up to 75 µm per area. CARB identifies 83 tests behind the regression. Use the following daily precipitation adjustment from [EPA AP-42 Section 13.2.1](https://www.epa.gov/sites/default/files/2020-10/documents/13.2.1_paved_roads.pdf), January 2011, pp. 4–5, Table 13.2.1-1 and Eq. 2, as printed on CARB p. 5.
 
 ```text
 EF10 [lb/vehicle-mile] = 0.0022 × sL^0.91 × W^1.02 × (1 − P/(4N))

@@ -3,7 +3,7 @@ An independent environmental engineering platform for California emissions inven
 
 ## Current scope
 
-**California Emissions Inventory Intelligence (CEII)** is independent research with no agency affiliation or endorsement. The platform above is the project direction. This foundation delivers only a service-status page, two API probes, disposable local PostgreSQL and an offline [feasibility review](research/scientific-data-feasibility.md). No inventory has been published. Database readiness says nothing about scientific validity.
+**California Emissions Inventory Intelligence (CEII)** is independent research with no agency affiliation or endorsement. The platform above is the project direction. The service-status page and two API probes remain separate from local PostgreSQL inventory analytics and the offline [feasibility review](research/scientific-data-feasibility.md). No inventory has been published. Database readiness says nothing about scientific validity.
 
 The study concerns uncontrolled primary PM10 and PM2.5 from entrained paved road dust in Riverside County, California, in 2023. See the [source registry](data/README.md), [architecture and roadmap](docs/architecture.md), [QA checklist](docs/qa.md), [deployment review](docs/deployment.md) and [local evidence](reports/foundation.md).
 
@@ -46,7 +46,41 @@ python3 -m unittest discover -s research
 (cd e2e && npm run test:e2e)
 ```
 
-The API check runs lint, format, mypy, pytest including required PostgreSQL, then Alembic heads, upgrade head and current on ceii_test only. Playwright starts and closes a test API and a fresh production build preview, refuses to reuse occupied ports and leaves the database running. See [scientific reproduction](data/README.md) for the separate real-file gate. The manifest-only command works without provider files.
+The API check installs the locked data group, runs lint, format and strict mypy, checks the single Alembic head, upgrades ceii_test, checks revision and drift, then runs pytest with real PostgreSQL and synthetic inputs. Playwright starts and closes a test API and a fresh production build preview, refuses to reuse occupied ports and leaves the database running. See [scientific reproduction](data/README.md) for the separate real-file gate. The manifest-only command works without provider files.
+
+## Offline Riverside benchmark
+
+The [pipeline](docs/data-engineering.md), [schema](docs/database-schema.md), [SQL catalog](docs/sql-analytics.md) and [local evidence](reports/data-engineering.md) cover a local candidate only. Keep the default local Docker socket. Use the project-local exports above when needed. Existing checkouts reuse all four generated files. Never regenerate credentials on an initialized volume. Check the directory label and loopback port against this checkout before proceeding. Start only your own project.
+
+```sh
+git status --short --branch
+docker compose config --quiet
+docker compose ps -a
+docker inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' ceii01-db-1
+docker compose up -d --wait --wait-timeout 90 db
+docker compose port db 5432
+docker compose exec -T db psql -U ceii_test -d ceii_test -Atc 'SELECT current_database(),current_user'
+(cd apps/api && uv sync --locked --group data && uv run --locked --group data alembic upgrade head && uv run --locked --group data alembic current --check-heads)
+```
+
+Expect 127.0.0.1 on the generated port, ceii_test twice and 0001_riverside. Follow the [offline acquisition guide](data/README.md) before the real-file gate. Run from the root in one shell. Use the exact dataset identifier returned by validate. This value is for the reviewed edition.
+
+```sh
+inventory() { (cd apps/api && uv run --locked --group data python -m ceii.inventory "$@"); }
+inventory inspect
+inventory validate
+id=bc71193522fc83b96055aa70585879119c3d6cc0a2161b43cc1a70ad0c13d11a
+inventory load --local-test
+inventory verify --dataset "$id"
+inventory analyze --dataset "$id" --report q05
+inventory analyze --dataset "$id" --report all
+inventory load --local-test
+inventory verify --dataset "$id"
+(cd apps/api && uv run --locked --group data python ../../research/acceptance.py)
+.tools/review/bin/python research/activity.py
+```
+
+Only load can insert. Its second run should report `identical replay`. The acceptance script checks reviewed targets independently. The separate activity comparison requires the worksheet environment. See [reversal testing](docs/database-schema.md#reversal) for an isolated rehearsal. Stop only services you started, using the instructions below.
 
 ### Run interactively
 

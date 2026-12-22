@@ -1,1 +1,1 @@
-No inventory revisions exist. Only the empty migration environment is exercised.
+The initial domain revision targets only the generated Compose test database. See [schema and reversal](../../../../docs/database-schema.md).

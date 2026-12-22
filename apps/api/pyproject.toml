@@ -5,6 +5,9 @@ requires-python = ">=3.12,<3.13"
 dependencies = ["fastapi", "uvicorn", "sqlalchemy[asyncio]>=2", "psycopg[binary]>=3.2", "alembic", "pydantic>=2", "pydantic-settings", "python-dotenv"]
 
 [dependency-groups]
+data = [
+    "pandas>=2.3,<4",
+]
 dev = ["ruff", "mypy", "pytest", "httpx2"]
 
 [build-system]

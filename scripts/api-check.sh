@@ -2,11 +2,16 @@
 set -eu
 cd apps/api
 uv lock --check
-uv sync --locked
-uv run --locked ruff check .
-uv run --locked ruff format --check .
-uv run --locked mypy src tests
-uv run --locked pytest -ra
-uv run --locked alembic heads
-uv run --locked alembic upgrade head
-uv run --locked alembic current
+uv sync --locked --group data
+run_api_check() {
+  uv run --locked --group data "$@"
+}
+run_api_check ruff check .
+run_api_check ruff format --check .
+run_api_check mypy src tests
+run_api_check alembic heads
+test "$(run_api_check alembic heads)" = '0001_riverside (head)'
+run_api_check alembic upgrade head
+run_api_check alembic current --check-heads
+run_api_check alembic check
+run_api_check pytest -ra
