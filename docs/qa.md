@@ -33,3 +33,11 @@ Follow the [root commands](../README.md#offline-riverside-benchmark) and compare
 - `test_postgres.py` runs the actual seven SQL resources. It checks concurrent insert versus replay, row versions, a failure injected after inserts, preservation across connections, isolation, constraints, missing facts, equal counts with wrong keys and safe zero denominators. Each run owns a unique synthetic version. Cleanup filters on those identities and the synthetic agency.
 - `research/acceptance.py` is intentionally outside pytest discovery. It reads the verified sources and test database, checks the exact reviewed inputs, road and region values, county residuals, example allocation and displayed percentages. A failing real-file gate blocks scientific acceptance regardless of CI.
 - Run `sh scripts/check-reversal.sh` only for a separate integration rehearsal. See [reversal](database-schema.md#reversal). Never downgrade a retained candidate.
+
+## Estimation gates
+
+Use the [runbook](../README.md#offline-estimation). Compare the archive, retained rows and all Q01–Q07 results before computing. Keep the independent [real-file gate](../research/estimation_acceptance.py) separate from CI. Inspect Table 13 intervals and the two MD regional residuals in addition to county totals. See [decision rules](scientific-validation.md#decision-rules).
+
+- The API gate includes test_estimation.py for hand cases, higher precision powers, units, perturbed decimal context, zero and invalid inputs, invariance, unequal regional factors and every experiment. The positive and negative transfer tests use the receiving and donating margins independently.
+- test_estimation_db.py verifies concurrency, conflicts, rollback, constraints, source corruption rejection, zero denominators, multiple synthetic versions and Q08–Q12 against PostgreSQL. It owns only its artificial datasets. The separate reversal script tests both directions with throwaway data.
+- For any mismatch retain the archive, configuration and database. Investigate version selection, units and input integrity before attributing a residual to display rounding or assumptions. Never tune parameters to force a match.

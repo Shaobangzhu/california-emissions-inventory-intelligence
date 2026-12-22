@@ -34,6 +34,8 @@ jobs:
       - run: docker compose config --quiet && docker compose up -d --wait --wait-timeout 90 db
       - name: Migrate PostgreSQL and test synthetic inventories
         run: sh scripts/api-check.sh
+      - name: Exercise isolated schema transitions and source preservation
+        run: sh scripts/check-reversal.sh
       - run: |
           python3 research/worksheet.py --manifest
           python3 -m unittest discover -s research

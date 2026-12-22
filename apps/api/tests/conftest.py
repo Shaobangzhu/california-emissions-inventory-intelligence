@@ -12,6 +12,10 @@ from ceii.inventory.sources import CONTEXT, METHOD, PILOT, Row
 
 @pytest.fixture
 def synthetic() -> tuple[dict[str, Row], dict[str, bytes]]:
+    return artificial_source()
+
+
+def artificial_source() -> tuple[dict[str, Row], dict[str, bytes]]:
     rows = [",".join(FIELDS)]
     for region, road in product(PAGES, ROADS):
         i = ROADS.index(road)

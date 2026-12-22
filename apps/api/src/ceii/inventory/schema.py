@@ -4,7 +4,8 @@ import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import JSONB
 
 metadata = sa.MetaData()
-HEAD = "0001_riverside"
+PREVIOUS = "0001_riverside"
+HEAD = "0002_estimation"
 
 
 def string(name: str) -> sa.Column[str]:

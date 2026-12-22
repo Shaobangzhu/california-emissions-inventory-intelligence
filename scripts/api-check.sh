@@ -10,7 +10,7 @@ run_api_check ruff check .
 run_api_check ruff format --check .
 run_api_check mypy src tests
 run_api_check alembic heads
-test "$(run_api_check alembic heads)" = '0001_riverside (head)'
+test "$(run_api_check alembic heads)" = '0002_estimation (head)'
 run_api_check alembic upgrade head
 run_api_check alembic current --check-heads
 run_api_check alembic check

@@ -38,3 +38,37 @@ WHERE x.dataset=:dataset AND x.basin='MD' AND x.district='MOJ' AND x.road='Freew
 ## Reversal
 
 Run `sh scripts/check-reversal.sh` from the checkout root with the local uv exports. This optional engineering test creates a separate ignored source copy, unique project, new port, new credentials and new volume. It exercises API startup without the data group, checks an empty database, upgrades twice, checks the revision, drift, tables and constraints, reverses to base and asserts removal. The API check then re-upgrades and runs PostgreSQL tests. The script stops its own service and preserves the isolated directory and volume. The revision restricts downgrade to reversal projects. Never use the retained database for reversal.
+
+## Calculation storage
+
+The migration chain is base → 0001_riverside → [0002_estimation](../apps/api/migrations/versions/0002_estimation_versioned_estimation_facts.py). Runtime requires the sole current head. Migration permits the recognized predecessor or a base with no other public relations. The isolated script also tests rejected missing, unknown and multiple revisions, seeds all eight original relations on 0001 with artificial data, compares sorted rows across upgrade, downgrade and re-upgrade, then reverses fully. No retained downgrade is permitted.
+
+| New relation | Grain | Reviewed run |
+|---|---|---:|
+| calculation_run | SHA-256 run, unique dataset and run pair, edition, engine, contract, policy, verification status and first insertion time | 1 |
+| calculation_scenario | dataset, run, path, scenario with before and after parameter, unit and interpretation | 30 |
+| calculated_cell | execution key plus basin, district and road. Composite foreign keys to execution and published cell | 480 |
+| calculation_finding | run and code, scope, category, severity, result, detail and optional numerical evidence with unit | 30 |
+
+[Identity](../apps/api/src/ceii/estimation/service.py) hashes sorted-key compact JSON of versions including dataset, canonical typed input fields in key order, both paths and ordered scenario definitions. Decimals are strings. Time is excluded. One batch encompasses both baselines and all valid executions. A filtered read shows the corresponding batch ID without inserting it. Change engine, policy or contract when the respective behavior changes. Verification targets the current contract. Preserve prior runs for review with their matching versions.
+
+The loader takes the dataset advisory lock and a transaction-scoped shared lock on the input relations while comparing the verified archive with the database. It inserts once and checks every expected key and value, including scenario metadata and findings, before commit and on a fresh connection. An exception before commit rolls back the batch. On an uncertain commit, verify by run first. Reject conflicting evidence and preserve the database for investigation. Avoid concurrent source loads. No calculation updates or cascading deletes.
+
+Example trace for an atomic PM10 value in annual US short tons, with activity in million VMT/year and adjusted PM10 factor in lb/million VMT. Read original shares from the source relations and apply only the selected scenario in [the experiment catalog](sensitivity-analysis.md). Equation intermediates follow the versioned [method](emissions-methodology.md). The source trace above resolves the PDF and the slash-ordered page list.
+
+```sql
+SELECT x.run, x.dataset, r.engine, r.policy, r.executed_at, x.path, x.scenario,
+       s.parameter,s.original,s.modified,s.parameter_unit,c.year,c.geoid,
+       c.million_vmt_year,a.road_fraction,g.region_fraction,a.silt_g_m2,c.tons,
+       c.wet_days,c.days,c.k,c.profile10,c.profile25,p.pages,p.source_row,
+       x.annual_vmt_million,x.pm10_lb_per_million_vmt,x.pm10,x.pm25,c.unit
+FROM calculated_cell x
+JOIN calculation_run r USING (dataset,run)
+JOIN calculation_scenario s USING (dataset,run,path,scenario)
+JOIN county_activity c USING (dataset)
+JOIN road_input a USING (dataset,road)
+JOIN region_input g USING (dataset,basin,district)
+JOIN published_cell p USING (dataset,basin,district,road)
+WHERE x.dataset=:dataset AND x.run=:run AND x.path='published_factor'
+  AND x.scenario='baseline' AND x.basin='MD' AND x.district='MOJ' AND x.road='Freeway';
+```
