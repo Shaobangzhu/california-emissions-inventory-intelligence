@@ -10,7 +10,7 @@ Today a React single route calls a FastAPI application factory. Only two GETs ex
 
 Pool size 2 per process, no overflow, 1 second checkout, 2 second connection timeout, 1500 ms transaction-local statement timeout and 4 second async probe deadline. The browser applies 6 seconds to both calls, validates HTTP and JSON, aborts superseded work and exposes pending, unavailable, malformed, timed out and unreachable states. Retry is keyboard accessible. Operational log events contain no raw exception strings. CORS controls browser access only. It cannot authorize requests.
 
-The local Compose service uses PostgreSQL 18 on loopback, a persistent named volume and a development bootstrap role. ceii_test owns a separate empty database. The migration environment is deliberately restricted to its exact role, database, loopback host, explicit port and generated password format, without query overrides. No domain schema, initial revision, migration rollback or publication is demonstrated. The development bootstrap role is unsuitable for deployment.
+The local Compose service uses PostgreSQL 18 on loopback, a persistent named volume and a development bootstrap role. ceii_test owns a separate test database. The migration environment is deliberately restricted to its exact role, database, loopback host, explicit port and generated password format, without query overrides. The [domain schema](database-schema.md) holds local, versioned research candidates. [Ingestion](data-engineering.md) and [SQL reports](sql-analytics.md) run offline. The development bootstrap role is unsuitable for deployment.
 
 ## Proposed data flow
 
@@ -18,11 +18,11 @@ Offline acquisition → immutable raw snapshots → validation and normalization
 
 | Stage | Deliverable and entry condition |
 |---|---|
-| 1 | Foundation and feasibility, current owner review pending |
-| 2 | Ingestion and analytical SQL after approval and rights review |
+| 1 | Foundation and feasibility accepted |
+| 2 | Local ingestion and analytical SQL, pending owner review |
 | 3 | Estimation and scientific QA with documented rounding and exception policy |
 | 4 | Read-only inventory API for approved publications |
 | 5 | ArcGIS and reporting UI for verified geography |
 | 6 | Validation, recovery rehearsal and separately approved release |
 
-V1 target is January 4, 2027, subject to review. Scope is one county, 2023 and two nested fractions. Planned views are Overview, Area Source Inventory, Methodology, Data Quality, and Reports & Sources. No inventory routes exist. Defer Pandas/NumPy processing, React Router, Recharts, ArcGIS, optional compatible CLU reuse after rights and interface review, and all mobile-source or community pages. A county display needs no PostGIS, orchestration or extra services. No public write, ingestion or administration endpoints are planned here.
+V1 target is January 4, 2027, subject to review. Scope is one county, 2023 and two nested fractions. Planned views are Overview, Area Source Inventory, Methodology, Data Quality, and Reports & Sources. No inventory routes exist. Defer React Router, Recharts, ArcGIS, optional compatible CLU reuse after rights and interface review, and all mobile-source or community pages. A county display needs no PostGIS, orchestration or extra services. No public write, ingestion or administration endpoints are planned here.

@@ -68,3 +68,33 @@ The first worksheet run checks the manifest before extraction, writes determinis
 | [raw/mobile.csv](https://emfac.arb.ca.gov/emissions-inventory/) | CARB, EMFAC2021 v1.0.2 | Metadata 1-10 and rows 13-141, PM process columns | CONDITIONAL PASS |
 | [processed/pilot.csv](https://ww2.arb.ca.gov/sites/default/files/2026-09/CARB%20Entrained%20Paved%20Road%20Dust%20Methodology%202026_0.pdf) | CEII from CARB, September 2026 | Tables 2/3/4/5/10/11, per-row pages | PASS |
 | [processed/context.json](https://ww2.arb.ca.gov/sites/default/files/2026-09/CARB%20Entrained%20Paved%20Road%20Dust%20Methodology%202026_0.pdf) | CEII from CARB, September 2026 | pp. 5,7,16,18,20,23-26,33 | PASS |
+
+## Reusing an existing archive
+
+The extraction command above is for an empty derivative directory. For partial recovery use the following isolated procedure from the repository root with the verified PDF in place. It checks the registry and all existing matches first, regenerates in temporary storage and installs only absent matching outputs. Preserve any conflict and seek edition review.
+
+```sh
+.tools/review/bin/python - <<'PY'
+import pathlib, shutil, sys, tempfile
+sys.path.insert(0, "research")
+import worksheet
+worksheet.verify()
+data = worksheet.DATA
+with tempfile.TemporaryDirectory() as tmp:
+    root = pathlib.Path(tmp)
+    (root / "raw").mkdir()
+    for name in ("manifest.json", "raw/method.pdf"):
+        shutil.copyfile(data / name, root / name)
+    worksheet.DATA = root
+    worksheet.verify()
+    worksheet.extract()
+    worksheet.verify()
+    (data / "processed").mkdir(exist_ok=True)
+    for name in ("processed/pilot.csv", "processed/context.json"):
+        if not (data / name).exists():
+            with (data / name).open("xb") as out:
+                out.write((root / name).read_bytes())
+PY
+```
+
+Run the [strict inventory gate](../README.md#offline-riverside-benchmark) afterward. It verifies the three complete pinned registry rows and consumes the exact checked bytes. The separate manifest-only check remains useful in CI without local files. The optional GIS reference is the archived ZIP, member `tl_2023_us_county.shp`, GEOID 06065 and accompanying original PRJ. Preserve the archive intact for later map review.

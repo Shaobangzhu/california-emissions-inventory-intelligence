@@ -1,4 +1,8 @@
-# Hosting review only
+# Production direction
+
+AWS Lightsail with Docker Compose is planned for stage 6. No production changes or cloud operations are part of local validation. The retained provider files are inactive.
+
+## Superseded foundation hosting review
 
 No sync, provisioning, billing, migration, deployment or public URL is authorized. Validate against the current [Render Blueprint reference](https://render.com/docs/blueprint-spec), [Render schema](https://render.com/schema/render.yaml.json), [Vite guidance](https://vercel.com/docs/frameworks/frontend/vite) and [Vercel schema](https://openapi.vercel.sh/vercel.json) again before any approved setup. Schema validation cannot establish runtime availability, region capacity or billing.
 

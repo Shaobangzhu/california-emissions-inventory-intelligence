@@ -8,7 +8,7 @@ Use the [setup](../README.md) on a disposable project. Run `sh scripts/api-check
 | Does the page use the real DB? | e2e/service.spec.ts, test_app factory, SELECT 1 | Hosted CORS and latency |
 | Can users recover? | App.test.tsx, focus and Enter in Playwright, axe | Human assistive technology review |
 | Is the service reproducible? | Lock hashes, clean run in reports/foundation.md and checks.yml | Remote runner |
-| Is hosting configured? | render.yaml, apps/web/vercel.json, docs/deployment.md | Approval and provider validation |
+| What was the historical hosting proposal? | render.yaml, apps/web/vercel.json, docs/deployment.md | Approval and provider validation |
 | Are inputs traceable? | data/manifest.json, data/README.md and worksheet.py --extract | Redistribution and revision review |
 | Is arithmetic consistent? | research/scientific-data-feasibility.md, worksheet.py and test_worksheet.py | Table 13 Major and hidden precision |
 | Are geometry and mobile comparable? | Optional archive and CSV checks in worksheet.py | Subcounty geography, activity reconciliation |
@@ -24,3 +24,12 @@ Use the [setup](../README.md) on a disposable project. Run `sh scripts/api-check
 ## Policy
 
 Reject incomplete, duplicate, nonfinite, negative, cross-vintage or unit-incompatible inputs. Preserve reported zero, missing and suppressed distinctly. Missing or suppressed measurements block arithmetic and retain the original token in the raw record. Require separate share sums, nested particle bounds, conservation and a named reference per difference. Report exceptions even when aggregate impact is small. Never approve scientific work from application tests. Review dependency advisories separately for deployed and development packages before promotion.
+
+## Local inventory verification
+
+Follow the [root commands](../README.md#offline-riverside-benchmark) and compare with the [evidence report](../reports/data-engineering.md). For a read-only review of a running instance omit upgrade and both loads. Inspect Q01 for the three hashes, Q02 for an empty array, Q03 for the MD/MOJ Freeway allocation, Q04–Q06 for each aggregation basis and Q07 for the five recorded findings. A replay on the same verified target is safe after verify succeeds. Preserve discrepancies.
+
+- `test_pipeline.py` checks manifest pins, synthetic file errors, scope, page order, decimals, pollutant order, duplicate keys, joins and routing. It needs no provider files.
+- `test_postgres.py` runs the actual seven SQL resources. It checks concurrent insert versus replay, row versions, a failure injected after inserts, preservation across connections, isolation, constraints, missing facts, equal counts with wrong keys and safe zero denominators. Each run owns a unique synthetic version. Cleanup filters on those identities and the synthetic agency.
+- `research/acceptance.py` is intentionally outside pytest discovery. It reads the verified sources and test database, checks the exact reviewed inputs, road and region values, county residuals, example allocation and displayed percentages. A failing real-file gate blocks scientific acceptance regardless of CI.
+- Run `sh scripts/check-reversal.sh` only for a separate integration rehearsal. See [reversal](database-schema.md#reversal). Never downgrade a retained candidate.

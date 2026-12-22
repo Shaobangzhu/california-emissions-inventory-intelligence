@@ -1,4 +1,4 @@
-name: Foundation
+name: CEII checks
 on:
   pull_request:
   push:
@@ -32,7 +32,8 @@ jobs:
           python-version: "3.12.16"
       - run: python3 scripts/local.py
       - run: docker compose config --quiet && docker compose up -d --wait --wait-timeout 90 db
-      - run: sh scripts/api-check.sh
+      - name: Migrate PostgreSQL and test synthetic inventories
+        run: sh scripts/api-check.sh
       - run: |
           python3 research/worksheet.py --manifest
           python3 -m unittest discover -s research
