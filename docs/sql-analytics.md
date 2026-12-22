@@ -37,3 +37,17 @@ with connection() as db:
 PY
 )
 ```
+
+## Estimation reports
+
+Use `estimate_dust analyze --run "$runid" --report q08` from the [estimation runbook](../README.md#offline-estimation). A [separate registry](../apps/api/src/ceii/estimation/sql) binds dataset and run, after matching every persisted fact against the verified batch. The counts below are for the reviewed candidate. PM10 and PM2.5 are nested. Select one pollutant, path, scenario and aggregation level before summing. Activity repeats across pollutants.
+
+| Query | Rows | Grain and denominator |
+|---|---:|---|
+| Q08 | 1500 | 30 executions × 2 sizes × 25 groups. Both region and road populated select a cell. Null road selects a region, null basin and district select a road, all three null select the county. Contribution divides by the corresponding county mass |
+| Q09 | 120 | Two baselines × two sizes × 25 cell-based comparisons plus five printed-total comparisons per path and size. The reference column is the denominator |
+| Q10 | 16 | Engineering baseline versus Table 5 per region and road. Published lb PM10/million VMT is the denominator |
+| Q11 | 56 | 28 applicable variants × two sizes. Compare against the same run and path baseline, with the original parameter and baseline mass as separate denominators |
+| Q12 | 30 | One row per scoped check with version, computational status, evidence, unit, scientific result and limitations |
+
+SQL uses NULLIF on zero denominators. Q09–Q11 preserve signed and absolute differences. The Python reconcile command adds path-to-path and printed cell sum versus printed total comparisons. Q08–Q11 do not reimplement fractional powers.

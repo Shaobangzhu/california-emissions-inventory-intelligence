@@ -54,9 +54,71 @@ assert find_spec("pandas") is None'
   .venv/bin/alembic upgrade head
   .venv/bin/alembic check
 )
-test "$(db_read "$tables")" = 8
+test "$(db_read "SELECT to_regclass('calculated_cell'),to_regclass('calculation_finding')")" = 'calculated_cell|calculation_finding'
 test "$(db_read "SELECT count(*) FROM pg_constraint WHERE conrelid='published_cell'::regclass AND contype='c'")" -ge 5
-(cd apps/api && .venv/bin/alembic downgrade base)
+# Seed a genuine predecessor schema in this newly created project only.
+api_revision() {
+  (cd apps/api && .venv/bin/alembic "$@")
+}
+# Exercise the real guard only in this new empty disposable installation.
+reject_revision() {
+  if api_revision upgrade head > guard.log 2>&1; then
+    echo "Unexpected revision accepted" >&2
+    exit 1
+  fi
+  grep -q 'Expected the reviewed Alembic head' guard.log
+}
+db_read "INSERT INTO alembic_version VALUES ('unreviewed')"
+reject_revision
+db_read "DELETE FROM alembic_version WHERE version_num='0002_estimation'"
+reject_revision
+db_read "DELETE FROM alembic_version WHERE version_num='unreviewed'"
+reject_revision
+db_read "INSERT INTO alembic_version VALUES ('0002_estimation')"
+api_revision downgrade 0001_riverside
+test "$(db_read "SELECT to_regclass('calculated_cell') IS NULL")" = t
+(
+  cd apps/api
+  uv sync --locked --group data
+  .venv/bin/python - <<'PY'
+import sys
+sys.path.insert(0, "tests")
+from conftest import artificial_source
+from ceii.local_db import connection
+from ceii.inventory.normalize import normalize
+from ceii.inventory import schema, storage
+try:
+    with connection():
+        raise RuntimeError("Runtime accepted previous revision")
+except ValueError as exc:
+    assert "Alembic" in str(exc)
+data = normalize(*artificial_source())
+with connection(migration=True) as db:
+    db.execute(schema.artifact.insert(), storage.artifacts(data))
+    for table, rows in storage.tables(data).items():
+        db.execute(table.insert(), [dict(row, dataset=data.dataset) for row in rows])
+    storage.compare(db, data)
+PY
+)
+source_snapshot() {
+  for table in source_artifact dataset_version dataset_source county_activity road_input region_input published_cell validation_evidence; do
+    db_read "SELECT row_to_json(t)::text AS j FROM $table t ORDER BY j"
+  done
+}
+source_snapshot > before
+api_revision upgrade head
+api_revision upgrade head
+api_revision check
+source_snapshot > after
+cmp before after
+api_revision downgrade 0001_riverside
+source_snapshot > after
+cmp before after
+api_revision upgrade head
+source_snapshot > after
+cmp before after
+echo "Predecessor rows preserved in both directions."
+api_revision downgrade base
 test "$(db_read "$tables")" = 0
 test "$(db_read 'SELECT count(*) FROM alembic_version')" = 0
 echo "Downgrade verified. Re-upgrading before database tests."

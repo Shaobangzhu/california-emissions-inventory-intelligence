@@ -2,7 +2,7 @@
 
 from alembic import context
 
-from ceii.inventory.schema import metadata
+from ceii.estimation.schema import metadata
 from ceii.local_db import connection
 
 with connection(migration=True) as db:

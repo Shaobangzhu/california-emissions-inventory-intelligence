@@ -12,6 +12,10 @@ Pool size 2 per process, no overflow, 1 second checkout, 2 second connection tim
 
 The local Compose service uses PostgreSQL 18 on loopback, a persistent named volume and a development bootstrap role. ceii_test owns a separate test database. The migration environment is deliberately restricted to its exact role, database, loopback host, explicit port and generated password format, without query overrides. The [domain schema](database-schema.md) holds local, versioned research candidates. [Ingestion](data-engineering.md) and [SQL reports](sql-analytics.md) run offline. The development bootstrap role is unsuitable for deployment.
 
+## Offline estimation
+
+The [estimation package](../apps/api/src/ceii/estimation) runs under the locked data group. Its domain, sensitivity and reconciliation modules require only the standard library. Frozen inputs exclude published mass. The service joins a pinned source candidate to a verified database snapshot, projects activity and factors, then compares the outputs to separate references. The CLI offers read-only selection and explicit complete-batch persistence. SQL independently groups stored cell facts. Scientific review and publication remain separate decisions. No API request starts calculations or loads files.
+
 ## Proposed data flow
 
 Offline acquisition → immutable raw snapshots → validation and normalization → deterministic Python computation → scientific checks → PostgreSQL publication → read-only FastAPI → React with ArcGIS → reports. Keep raw, staging, processed and published generations separate. Proposed keys include vintage, source, year, county text GEOID, basin, district, road and size fraction. County activity, road and region shares and reference totals have different grains. Reconcile at their own grain before joining. Native analytical SQL should check uniqueness, coverage and conservation independently.
@@ -19,7 +23,7 @@ Offline acquisition → immutable raw snapshots → validation and normalization
 | Stage | Deliverable and entry condition |
 |---|---|
 | 1 | Foundation and feasibility accepted |
-| 2 | Local ingestion and analytical SQL, pending owner review |
+| 2 | Local ingestion and analytical SQL accepted |
 | 3 | Estimation and scientific QA with documented rounding and exception policy |
 | 4 | Read-only inventory API for approved publications |
 | 5 | ArcGIS and reporting UI for verified geography |

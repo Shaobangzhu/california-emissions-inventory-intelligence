@@ -10,7 +10,7 @@ from sqlalchemy import Connection, create_engine, text
 from sqlalchemy.pool import NullPool
 
 from .config import test_target
-from .inventory.schema import HEAD
+from .inventory.schema import HEAD, PREVIOUS
 
 ROOT = Path(__file__).resolve().parents[4]
 
@@ -82,7 +82,17 @@ def connection(*, migration: bool = False, write: bool = False) -> Iterator[Conn
                 if db.scalar(text("SELECT to_regclass('public.alembic_version')"))
                 else []
             )
-            if versions != [HEAD] and (not migration or versions):
+            allowed = versions == [HEAD]
+            if migration and versions == [PREVIOUS]:
+                allowed = True
+            if migration and not versions:
+                allowed = not db.scalar(
+                    text(
+                        "SELECT EXISTS (SELECT FROM pg_class WHERE relnamespace='public'::regnamespace "
+                        "AND relkind IN ('r','p','v','m','f','S') AND relname <> 'alembic_version')"
+                    )
+                )
+            if not allowed:
                 raise ValueError("Expected the reviewed Alembic head")
             yield db
     finally:

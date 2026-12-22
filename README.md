@@ -63,7 +63,7 @@ docker compose exec -T db psql -U ceii_test -d ceii_test -Atc 'SELECT current_da
 (cd apps/api && uv sync --locked --group data && uv run --locked --group data alembic upgrade head && uv run --locked --group data alembic current --check-heads)
 ```
 
-Expect 127.0.0.1 on the generated port, ceii_test twice and 0001_riverside. Follow the [offline acquisition guide](data/README.md) before the real-file gate. Run from the root in one shell. Use the exact dataset identifier returned by validate. This value is for the reviewed edition.
+Expect 127.0.0.1 on the generated port, ceii_test twice and 0002_estimation. Follow the [offline acquisition guide](data/README.md) before the real-file gate. Run from the root in one shell. Use the exact dataset identifier returned by validate. This value is for the reviewed edition.
 
 ```sh
 inventory() { (cd apps/api && uv run --locked --group data python -m ceii.inventory "$@"); }
@@ -81,6 +81,33 @@ inventory verify --dataset "$id"
 ```
 
 Only load can insert. Its second run should report `identical replay`. The acceptance script checks reviewed targets independently. The separate activity comparison requires the worksheet environment. See [reversal testing](docs/database-schema.md#reversal) for an isolated rehearsal. Stop only services you started, using the instructions below.
+
+## Offline estimation
+
+Start with the ownership, environment and archive checks in [Offline Riverside benchmark](#offline-riverside-benchmark). Existing 0001 installations need the forward upgrade above before ordinary inventory commands. Reuse the retained candidate after verification. On an empty installation load the source once with the inventory CLI. Run from the checkout root in the same shell.
+
+```sh
+id=bc71193522fc83b96055aa70585879119c3d6cc0a2161b43cc1a70ad0c13d11a
+runid=2cdd11ba32e19e8ca7c37364cbda5c415d5d842997d586d112cc8c73c3bec01c
+estimate_dust() {
+  (command_name=$1; shift; cd apps/api && uv run --locked --group data python -m ceii.estimation "$command_name" --dataset "$id" "$@")
+}
+estimate_dust inspect
+estimate_dust calculate --path published_factor
+estimate_dust calculate --path engineering_equation
+estimate_dust calculate --path all
+estimate_dust reconcile
+estimate_dust qa
+estimate_dust sensitivity --scenario all
+estimate_dust sensitivity --path engineering_equation --scenario S03_local_plus
+estimate_dust load --local-test
+estimate_dust load --local-test
+estimate_dust verify --run "$runid"
+estimate_dust analyze --run "$runid" --report all
+(cd apps/api && uv run --locked --group data python ../../research/estimation_acceptance.py --dataset "$id" --run "$runid")
+```
+
+Only estimation load writes calculation facts. For a read-only review omit both loads. The second load should return `identical replay`. Verify checks 30 executions, 480 cells and 30 findings. Analyze also accepts q08 through q12 individually. Outputs use JSON with decimal strings. Use exit 0 for success, 1 for validation or local operation failure and 2 for invalid syntax. See [method](docs/emissions-methodology.md), [sensitivity results](docs/sensitivity-analysis.md), [validation](docs/scientific-validation.md) and [acceptance evidence](reports/area-source-estimation.md). These are local research candidates awaiting review.
 
 ### Run interactively
 
