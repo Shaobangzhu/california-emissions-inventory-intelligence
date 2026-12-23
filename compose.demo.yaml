@@ -1,0 +1,24 @@
+# Explicit private overlay. Never inherit a public CEII_WEB_BIND.
+services:
+  web:
+    ports: !override
+      - target: 80
+        published: "${CEII_DEMO_PORT:-8080}"
+        host_ip: 127.0.0.1
+  api:
+    environment:
+      CEII_DEMO: ${CEII_DEMO:-both}
+      CEII_DEMO_SHA256: ${CEII_DEMO_SHA256:?Pin the offline demo manifest}
+    volumes:
+      - type: bind
+        source: ./data/demo/manifest.json
+        target: /demo/manifest.json
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./data/demo/monitoring.json
+        target: /demo/monitoring.json
+        read_only: true
+        bind:
+          create_host_path: false

@@ -88,6 +88,7 @@ class Error(BaseModel):
         "invalid_request",
         "version_conflict",
         "inventory_disabled",
+        "exports_disabled",
         "inventory_unavailable",
         "database_unavailable",
         "method_not_allowed",
@@ -100,7 +101,7 @@ class Version(BaseModel):
     dataset: str
     run: str
     version: str
-    mode: Literal["local_preview"] = "local_preview"
+    mode: Literal["local_preview", "private_demo"] = "local_preview"
     publication_authorized: Literal[False] = False
 
 

@@ -56,27 +56,74 @@ PostgreSQL 18 mounts `<project>_pgdata` at `/var/lib/postgresql`. On the first e
 - If startup fails, check `review ps -a`, the selected port, file permissions and `review logs --tail 30 db api` privately. Preserve any failed initialization for inspection. Restore matching credentials or choose a fresh project.
 - A 502 during API replacement may need a few seconds for startup and DNS refresh. The API healthcheck uses liveness. A database outage keeps the UI available with HTTP 503 on readiness. After database replacement a stale pooled connection can fail once. Retry the footer and check `/ready` for 200.
 
-## Scientific release gate for Step 06.5.4
+## Private research demo
 
-The ordinary factory serves the explorer with disabled states. Readiness checks only `SELECT 1`. No migrations, imports or preview selections run here.
+Use a **fresh** project and the loopback-only local review above, for example `project=ceii0654review`. Check ownership and available ports first. Use a Compose version supporting `!override` and `run --env-from-file` (tested with v5.7.1). Keep the production project separate from development. The base Compose file alone always leaves both selections disabled, including after import.
 
-1. Obtain owner approval for scientific results, field-level redistribution, provenance and attribution. Pin an immutable release with source versions, published precision and separate modeled results and observed concentrations.
-2. Provision the reviewed schema (currently `0002_estimation`) under separate ownership through a production procedure. Transfer only approved records, verify counts and fingerprints, and grant runtime schema USAGE and SELECT only on necessary relations. Keep test-only Alembic, `test_target()` and local archives out of this path.
-3. Add explicit production selection for the inventory dataset and estimation run, and independently for the verified monitoring projection and digest. The current factory, local Host guards and inventory fingerprint enforce preview and `ceii_test` restrictions. Design a separate approved production identity and version policy, preserving local checks and both HTTP version handshakes. Recheck the [API contract](api.md) and scientific acceptance before release.
+### Verify and prepare on the development host
+
+From the root use the [retained installation checks](../README.md#reopen-the-verified-explorer) and local uv exports. Confirm this checkout, the generated loopback port, `ceii_test` database and role, PostgreSQL 18 and head `0002_estimation`. Keep the existing archive, credentials and volume. Stop on any mismatch. Run the following read-only gates before creating the package. Use the existing review environment. No acquisition or scientific load is needed.
+
+```sh
+id=bc71193522fc83b96055aa70585879119c3d6cc0a2161b43cc1a70ad0c13d11a
+runid=2cdd11ba32e19e8ca7c37364cbda5c415d5d842997d586d112cc8c73c3bec01c
+science() { (cd apps/api && uv run --locked --group data python "$@"); }
+science -m ceii.inventory validate
+science -m ceii.inventory verify --dataset "$id"
+science -m ceii.estimation verify --dataset "$id" --run "$runid"
+science ../../research/acceptance.py
+science ../../research/estimation_acceptance.py --dataset "$id" --run "$runid"
+.tools/review/bin/python research/monitoring.py verify
+.tools/review/bin/python research/monitoring_acceptance.py
+pin=$(science -m ceii.demo_transfer prepare "$id" "$runid") &&
+  science -m ceii.demo_transfer verify "$pin" && printf '%s\n' "$pin"
+```
+
+Compare identifiers, versions and row counts with the [inventory evidence](../reports/area-source-estimation.md) and [projection evidence](../reports/explorer.md). Preserve the preparation digest independently. Never derive a replacement pin from an untrusted copy. Preparation attests and exports one repeatable-read snapshot. PostgreSQL COPY CSV preserves NUMERIC scale, nulls, JSONB and UTC timestamps. Only the twelve scoped tables and their declared columns are included. The three registry entries contain relative references. No referenced archives are copied. The ignored `data/demo/` contains `manifest.json`, `inventory/*.csv` and the checked projection `monitoring.json`. Keep the directory private (0700). Identical preparation verifies the existing package. A different or incomplete directory stops preparation without replacement.
+
+### Provision once, import and review
+
+Keep the same `project`, `envfile` and `review` function from Local review. For a newly generated private file only, append the trusted manifest digest once. Leave existing credentials and pins intact. Use a clean shell without exported Compose or CEII overrides.
+
+```sh
+test "${#pin}" = 64 && ! grep -q '^CEII_DEMO_SHA256=' "$envfile" &&
+  printf 'CEII_DEMO_SHA256=%s\n' "$pin" >> "$envfile"
+demo() { docker compose --env-file "$envfile" -f compose.prod.yaml -f compose.demo.yaml -p "$project" "$@"; }
+demo config --quiet
+review up -d --no-build --wait db
+sh scripts/demo-db.sh "$project" "$envfile" provision
+sh scripts/demo-db.sh "$project" "$envfile" import
+sh scripts/demo-db.sh "$project" "$envfile" import
+demo up -d --no-build --wait --wait-timeout 120
+demo ps
+```
+
+The script checks the local Docker socket, project, directory, DB container, private network and volume. A transient API image uses the owner credential and read-only package mount. Provisioning requires an empty application schema. It uses the existing SQLAlchemy definitions and compares the resulting schema with the migrated source before recording the revision. Alembic stays test-only. Import locks all target relations, applies COPY in dependency order, checks counts, scoped fingerprint and byte-for-byte re-export, then commits. Expect `imported` and then `identical replay`. A mismatch rolls back. Inspect the package, pin and target instead of deleting records or running provision again.
+
+Only the overlay selects science. It replaces web bindings with `127.0.0.1` and `CEII_DEMO_PORT` (default 8080). Always apply it to the entire isolated stack. The factory reads `CEII_DEMO` (`both` in the overlay, also `inventory` or `monitoring`) and `CEII_DEMO_SHA256`. Both files must exist for the read-only mounts. The runtime sees only the manifest and projection. The API verifies the production identity at startup and validates the inventory on each read. The monitoring projection is validated once when selected. The API role defaults to read-only and has CONNECT, public schema USAGE and SELECT on the twelve tables and revision only. A failed selection can return 503 with healthy probes. Correct the input and recreate the API. Never turn the private overlay into a public service.
+
+```sh
+for path in health ready api/v1/inventory/status api/v1/monitoring/status; do
+  curl -fsS "http://127.0.0.1:8080/$path"
+  echo
+done
+science ../../research/api_acceptance.py --dataset "$id" --run "$runid" --demo-port 8080
+(cd e2e && CEII_BROWSER_DEMO_PORT=8080 VITE_ARCGIS_API_KEY='' npm run test:e2e)
+```
+
+Expect live, ready and two `private_demo` selections with publication false. The development gate compares Nginx responses with the retained SQL facts and verified projection. The Chromium gate saves private screenshots under `.cache/demo-review/`. Forward only the web port privately. Check the six locator points, three unreported fine values, road ranking, worked example, regional differences, unresolved Table 13 and disabled downloads. No ArcGIS key is required.
+
+Use `demo stop` and `demo start --wait --wait-timeout 120` to pause and resume. Recreate with the same demo up command plus `--force-recreate`. Recheck both versions. To disable science run `review up -d --no-build --wait` with a loopback binding. Re-enable with the demo up command. Neither startup path provisions or imports. Preserve the matching volume, private file and package.
+
+### Local validation record
+
+On 2026-12-23 the source gates used the retained PostgreSQL 18 test database. A fresh Compose volume hosted a separate real PostgreSQL 18.7 target. Identical replay, rollback on incomplete data, runtime write rejection, independent selections, disabled exports and version conflicts were checked. The HTTP gate matched the retained SQL facts and archived projection after stop/start and container replacement. Chromium exercised all five views through Nginx at 1440 and 390 pixels. These checks establish local engineering readiness only.
 
 ## Future Lightsail only
 
-After separate approval, work in `/opt/ceii/app` as ubuntu. For first setup, set `envfile=.env.production` in that directory and run the credential generation block above with fresh host-only values. Reserve root-only `/opt/ceii/backups` for backups. Keep loopback binding initially. Build sequentially and watch available memory, swap and disk during the ArcGIS bundle build. Local testing does not establish capacity on a 2 GB host.
+After owner approval for private transfer, use `/opt/ceii/app` for the tracked app build inputs, both production and demo Compose files and `scripts/{init-prod,demo-db}.sh`. Keep `/opt/ceii/backups` private for separate backups. Transfer only the verified private package to `data/demo/` through an approved secure channel. Never commit it or include it in a build context. Leave development credentials, review environments, raw files, other extracts, screenshots and notes on the development host. Generate fresh host-only passwords in a 0600 `.env.production` and use the independently recorded manifest pin. Preserve mount permissions. Follow Local review and the one-time provisioning instructions with that file and a fresh project. Build sequentially and watch RAM, swap and disk during the ArcGIS build. Local checks do not prove capacity on a 2 GB instance.
 
-```sh
-cd /opt/ceii/app
-sudo docker compose --env-file .env.production -f compose.prod.yaml config --quiet
-sudo docker compose --env-file .env.production -f compose.prod.yaml build api
-sudo docker compose --env-file .env.production -f compose.prod.yaml build web
-sudo docker compose --env-file .env.production -f compose.prod.yaml up -d --no-build --wait --wait-timeout 120
-```
-
-The default project is `ceii-prod`. Future public HTTP would require an explicit `CEII_WEB_BIND=0.0.0.0:80` and separate exposure review. HTTP is unencrypted. Plan DNS, certificates and HTTPS redirection before transmitting sensitive content. Same-origin routing needs no rebuild for host changes. Any later keyed basemap needs separate licensing review and restricted browser referrers for the chosen domain. See [optional ArcGIS](explorer.md#optional-arcgis).
+Keep loopback binding and use private forwarding. Before any public distribution, obtain owner scientific acceptance, field-level redistribution and attribution decisions for agency, station, map and modeled data, and review licensing, access, backups, DNS and HTTPS. Checksums and successful computation confer no publication rights. The private demo provides no user authentication. The analytical API still serves research values even though attachments are blocked.
 
 ## Superseded foundation hosting review
 

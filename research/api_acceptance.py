@@ -16,7 +16,8 @@ import uvicorn
 from ceii.estimation.storage import SQL
 from ceii.inventory.analytics import analyze
 from ceii.local_db import connection
-from ceii.preview import preview
+from ceii.monitor_archive import VERSION
+from ceii.preview import monitor, preview
 from sqlalchemy import text
 
 BASE = "/api/v1/inventory/"
@@ -38,8 +39,71 @@ def require(ok, key):
         raise ValueError(f"Acceptance mismatch in {key}")
 
 
+def demo_reader(args):
+    version = args.dataset + "." + args.run
+    air = "/api/v1/monitoring/"
+
+    def get(url, status=200, pin=None):
+        client = HTTPConnection("127.0.0.1", args.demo_port, timeout=8)
+        header = "Monitoring-Version" if url.startswith(air) else "Inventory-Version"
+        expected = VERSION if url.startswith(air) else version
+        try:
+            client.request("GET", url, headers={header: pin or expected})
+            response = client.getresponse()
+            require(
+                response.status == status
+                and response.getheader("Cache-Control") == "no-store",
+                url,
+            )
+            result = json.loads(response.read())
+            if status == 200 and url.startswith("/api/"):
+                require(
+                    result["mode"] == "private_demo"
+                    and result["version"] == expected
+                    and result["publication_authorized"] is False,
+                    url,
+                )
+                if url.startswith(BASE):
+                    require(
+                        result["dataset"] == args.dataset and result["run"] == args.run,
+                        url,
+                    )
+                    return result.get("rows", result)
+            return result
+        finally:
+            client.close()
+
+    get(air + "status")
+    expected = monitor(VERSION).model_dump(mode="json")
+    require(
+        get(air + "stations") == dict(expected, mode="private_demo"),
+        "station projection",
+    )
+    for path, wrong in (
+        (air + "stations", "0" * 64),
+        (BASE + "summary", "0" * 64 + "." + "1" * 64),
+    ):
+        require(get(path, 409, wrong) == {"error": "version_conflict"}, path)
+        require(get(path, 422, "invalid") == {"error": "invalid_request"}, path)
+    for ext in ("csv", "json"):
+        require(
+            get("/api/v1/exports/inventory." + ext, 403)
+            == {"error": "exports_disabled"},
+            ext,
+        )
+    require(
+        {row["role"] for row in get(BASE + "sources")}
+        == {"method", "pilot", "context"},
+        "lineage",
+    )
+    return get
+
+
 @contextmanager
 def loopback(args):
+    if args.demo_port is not None:
+        yield demo_reader(args)
+        return
     app = preview(args.dataset, args.run)
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
@@ -284,6 +348,11 @@ def inspect(args, get):
             == sql.evidence,
             "Q12",
         )
+    if args.demo_port is not None:
+        print(
+            "Verified private demo inventory, projection, version conflicts and disabled exports."
+        )
+        return
     prefix = "/api/v1/exports/inventory."
     wire = get(prefix + "json")
     require(len(wire) == 16, "export bounds")
@@ -314,6 +383,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset", required=True)
     parser.add_argument("--run", required=True)
+    parser.add_argument(
+        "--demo-port",
+        type=int,
+        help="Check private Compose on loopback instead of preview",
+    )
     args = parser.parse_args()
     with localcontext() as ctx, loopback(args) as get:
         ctx.prec = 100

@@ -1,5 +1,7 @@
 # Controlled road exports
 
+Downloads are limited to the development `local_preview`. In `private_demo`, Sources explains the redistribution restriction and both attachment routes return 403 `exports_disabled` for valid requests. The private transfer package has no HTTP route.
+
 Only CEII baseline road-level comparisons against agency road-cell sums are downloadable. One road, path and pollutant define a record for the selected version. Both formats use the same validated records and accept only road, path and pollutant. The maximum is 4 × 2 × 2 = 16. Order follows path, pollutant and road in the database. The default is all sixteen. No caller-supplied filename, file path, query expression, dataset or run is supported.
 
 The [Export schema](openapi.json) defines column names. CSV follows model declaration order, identical to JSON object field order. Both include the version pair, local mode, text GEOID, vintage, source, units, path, scenario, basis, signed and absolute differences, relative percentage, diagnostic, computational and scientific status and authorization. JSON is a UTF-8 array with exact decimal strings. CSV is UTF-8 with a header and CRLF, lowercase booleans and an empty field for null. Import GEOID as text in spreadsheet software. A leading apostrophe protects formula-like text after whitespace checks. Negative decimals keep the minus sign.

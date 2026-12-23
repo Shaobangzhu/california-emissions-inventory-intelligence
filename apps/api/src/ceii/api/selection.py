@@ -6,7 +6,7 @@ from sqlalchemy import text
 
 # Hash complete scoped rows, including evidence and registry entries. C order
 # avoids locale-dependent collation. Exclude unrelated retained versions.
-_TABLES = {
+SCOPES = {
     "dataset_version": "dataset=:dataset",
     "dataset_source": "dataset=:dataset",
     "source_artifact": "artifact IN (SELECT artifact FROM dataset_source WHERE dataset=:dataset)",
@@ -23,9 +23,9 @@ _TABLES = {
 _PARTS = ",\n".join(
     f"""(SELECT jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)::text COLLATE "C")
           FROM public.{table} t WHERE {scope})"""
-    for table, scope in _TABLES.items()
+    for table, scope in SCOPES.items()
 )
-FINGERPRINT = text(f"""
+_SCIENTIFIC = f"""
 SELECT encode(sha256(convert_to(jsonb_build_array({_PARTS})::text,'UTF8')),'hex')
 FROM public.calculation_run r JOIN public.dataset_version v USING(dataset)
 JOIN public.county_activity c USING(dataset)
@@ -38,10 +38,32 @@ WHERE dataset=:dataset AND run=:run AND r.status='VERIFIED'
  AND (SELECT count(*) FROM public.calculation_scenario WHERE run=:run)=30
  AND (SELECT count(*) FROM public.calculated_cell WHERE run=:run)=480
  AND (SELECT count(*) FROM public.calculation_finding WHERE run=:run)=30
- AND current_database()='ceii_test' AND current_user='ceii_test'
  AND inet_server_port()=5432 AND current_setting('server_version_num')::int/10000=18
- AND current_setting('transaction_read_only')='on'
-""")
+"""
+_READ_ONLY = " AND current_setting('transaction_read_only')='on'"
+FINGERPRINT = text(
+    _SCIENTIFIC
+    + _READ_ONLY
+    + " AND current_database()='ceii_test' AND current_user='ceii_test'"
+)
+OWNER_FINGERPRINT = text(
+    _SCIENTIFIC + " AND current_database()='ceii_prod' AND current_user='ceii_owner'"
+)
+DEMO_IDENTITY = """
+ current_database()='ceii_prod' AND current_user='ceii_api' AND session_user='ceii_api'
+ AND inet_server_port()=5432 AND current_setting('server_version_num')::int/10000=18
+ AND current_setting('default_transaction_read_only')='on'
+ AND pg_get_userbyid((SELECT datdba FROM pg_database WHERE datname=current_database()))='ceii_owner'
+ AND NOT has_database_privilege(current_database(),'CREATE,TEMP')
+ AND NOT has_schema_privilege('public','CREATE')
+ AND NOT EXISTS (SELECT FROM pg_roles WHERE rolname=current_user AND
+    (rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls))
+ AND NOT EXISTS (SELECT FROM pg_auth_members WHERE member=current_user::regrole)
+ AND NOT EXISTS (SELECT FROM pg_class WHERE relnamespace='public'::regnamespace AND relkind='r' AND
+    (pg_get_userbyid(relowner) <> 'ceii_owner' OR has_table_privilege(
+       oid,'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER,MAINTAIN')))
+"""
+DEMO_FINGERPRINT = text(_SCIENTIFIC + _READ_ONLY + " AND " + DEMO_IDENTITY)
 
 
 @dataclass(frozen=True)

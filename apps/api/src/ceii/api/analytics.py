@@ -74,10 +74,15 @@ def classify(number: int, row: Row) -> m.Result:
 
 
 class Snapshot:
-    def __init__(self, db: AsyncConnection, pin: Selection):
+    def __init__(self, db: AsyncConnection, pin: Selection, *, demo: bool = False):
         self.db = db
         self.pin = pin
-        self.meta = m.Metadata(dataset=pin.dataset, run=pin.run, version=pin.version)
+        self.meta = m.Metadata(
+            dataset=pin.dataset,
+            run=pin.run,
+            version=pin.version,
+            mode="private_demo" if demo else "local_preview",
+        )
 
     async def query(self, number: int, filters: m.Empty, **params: str) -> list[Row]:
         rows = await self.db.execute(text(SQL[number]), {**self.pin.params, **params})

@@ -16,6 +16,7 @@ data/raw/
 data/staging/
 data/processed/
 data/published/
+data/demo/
 *.zip
 *.pdf
 *.csv
