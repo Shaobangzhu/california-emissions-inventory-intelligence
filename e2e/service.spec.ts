@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 test("production assets and real PostgreSQL readiness", async ({ page }) => {
@@ -28,7 +28,13 @@ test("controlled 503 and keyboard recovery", async ({ page }) => {
   );
   await page.goto("/");
   await expect(page.getByRole("status")).toContainText("Database unavailable");
-  await page.keyboard.press("Tab");
+  const retry = page.getByRole("button", { name: "Retry check" });
+  for (
+    let i = 0;
+    i < 20 && !(await retry.evaluate((el) => el === document.activeElement));
+    i++
+  )
+    await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Retry check" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("status")).toContainText("Database ready");

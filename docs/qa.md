@@ -54,3 +54,9 @@ mkdir -p .cache
 (cd apps/web && npm audit --omit=dev && npm audit)
 (cd e2e && npm audit)
 ```
+
+## Explorer review
+
+Run the [source-only gates](../README.md#run-checks-before-starting-interactive-servers) with an empty VITE_ARCGIS_API_KEY. The web script and Playwright server configuration enforce the empty value. Check the generated contract with `(cd apps/api && uv run --locked python -m ceii.contract) | cmp - docs/openapi.json`. Monitoring extraction tests use fabricated data. The API suite exercises the generated PostgreSQL test target. Playwright uses real probes and independently intercepts fictional science responses for error, version and attachment tests. An isolated installed SDK test loads the local layer without a basemap.
+
+For real inputs run the [monitoring checks](../data/README.md#monitoring-archive) and all three inventory gates before [opening the combined preview](../README.md#reopen-the-verified-explorer). Independently inspect page 2, both groups and blanks, AQS crosswalks, day counts and geography. Verify all five deep links, keyboard focus, repeated selection, both metrics, both sizes, download contents, disabled modes and recovery. Compare settled-font views at 1440×900, 1280×800, 390×844 and 375×812, then at 320 px and 200% reflow. Keep evidence in a fresh ignored directory. Use the [acceptance matrix](../reports/explorer.md) for expected values and the [provider procedure](explorer.md#optional-arcgis) for a separate authorized live check. Never record authenticated URLs or provider files.

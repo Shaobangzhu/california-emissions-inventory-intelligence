@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { App } from "./App";
+import { Service } from "./Service";
 
 const fetchMock = vi.fn<typeof fetch>();
 const reply = (status: string, code = 200) =>
@@ -24,7 +24,7 @@ it("announces the pending check, failure and keyboard retry", async () => {
     .mockResolvedValueOnce(reply("unavailable", 503))
     .mockResolvedValueOnce(reply("live"))
     .mockResolvedValueOnce(reply("ready"));
-  render(<App />);
+  render(<Service />);
   expect(screen.getByRole("status").textContent).toMatch(/Checking/);
   await screen.findByText(/Database unavailable/);
   await user.tab();
@@ -41,7 +41,7 @@ it("cancels superseded checks and ignores late results", async () => {
     .mockReturnValueOnce(slow.promise)
     .mockResolvedValueOnce(reply("live"))
     .mockResolvedValueOnce(reply("ready"));
-  render(<App />);
+  render(<Service />);
   await userEvent.click(screen.getByRole("button"));
   await screen.findByText(/Database ready/);
   expect(fetchMock.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
@@ -60,7 +60,7 @@ it.each(["wrong status", "invalid JSON", "unexpected readiness"])(
         ? new Response("{", { headers: { "Content-Type": "application/json" } })
         : reply("wrong"),
     );
-    render(<App />);
+    render(<Service />);
     await screen.findByText("Invalid API response");
   },
 );
@@ -70,6 +70,6 @@ it.each([
   ["TypeError", "API unreachable"],
 ])("handles %s", async (name, message) => {
   fetchMock.mockRejectedValueOnce(Object.assign(new Error(), { name }));
-  render(<App />);
+  render(<Service />);
   await screen.findByText(message);
 });

@@ -28,3 +28,7 @@ PY
 ```
 
 The [same availability and version errors](api.md) apply to both formats. On an error discard partial local files and recheck status. These endpoints exclude raw files, full agency transcriptions and mobile outputs.
+
+## Browser review
+
+In Sources choose a pollutant, calculation path and road, then CSV or JSON. The web client checks the selected inventory generation, attachment name, media type, schema, identity and filters before offering the original bytes. The API exposes Content-Disposition to the configured local origins. Changing filters or leaving the view cancels pending work. Recheck status and retry after a conflict. Disabled inventory cannot produce a download. Keep files in private storage even when computational verification succeeds. No monitor records, geometry, raw archives or mobile outputs are available through these actions.

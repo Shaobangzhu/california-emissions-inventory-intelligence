@@ -12,6 +12,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
+from .api import monitoring
 from .api.routes import install
 from .api.selection import Selection
 from .config import Settings, database_url, test_target
@@ -46,11 +47,14 @@ def get_probe(request: Request) -> Probe:
 
 
 def create_app(
-    settings: Settings | None = None, *, selection: Selection | None = None
+    settings: Settings | None = None,
+    *,
+    selection: Selection | None = None,
+    air: monitoring.Stations | None = None,
 ) -> FastAPI:
     cfg = settings or Settings()
 
-    if selection and (
+    if (selection or air) and (
         cfg.environment != "development"
         or not cfg.database_url
         or database_url(cfg.database_url.get_secret_value()) != test_target()
@@ -81,7 +85,8 @@ def create_app(
         CORSMiddleware,
         allow_origins=cfg.origins.split(","),
         allow_methods=["GET"],
-        allow_headers=["Inventory-Version"],
+        allow_headers=["Inventory-Version", "Monitoring-Version"],
+        expose_headers=["Content-Disposition"],
     )
 
     @app.get("/health")
@@ -102,6 +107,9 @@ def create_app(
         return JSONResponse(status_code=503, content=Unavailable().model_dump())
 
     install(app, selection)
+    app.state.monitoring = air
+    app.state.origins = cfg.origins.split(",")
+    app.include_router(monitoring.router)
     return app
 
 
