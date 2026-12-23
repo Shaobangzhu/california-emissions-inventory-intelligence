@@ -51,3 +51,14 @@ Use `estimate_dust analyze --run "$runid" --report q08` from the [estimation run
 | Q12 | 30 | One row per scoped check with version, computational status, evidence, unit, scientific result and limitations |
 
 SQL uses NULLIF on zero denominators. Q09–Q11 preserve signed and absolute differences. The Python reconcile command adds path-to-path and printed cell sum versus printed total comparisons. Q08–Q11 do not reimplement fractional powers.
+
+## HTTP analytics
+
+The runtime reads packaged Q04, Q05 and Q09–Q12 SQL without importing either offline runner. [The adapter](../apps/api/src/ceii/api/analytics.py) extends Q09 with a null-safe self-join at matching grain to compare engineering against published-factor baseline. Only the published-cell branch supplies that extra pair. The resulting 120 existing and 50 path comparisons are combined with eight regional Q04 and two county Q05 displayed-sum comparisons, for 180 in total. Q10–Q12 retain the original scientific fields. The HTTP layer projects explicit response schemas. Small bounded filter sets are applied after aggregation.
+
+| Query | Inputs and grain | Independent check |
+|---|---|---|
+| [Q13](../apps/api/src/ceii/api/q13.sql) | Pinned dataset, run, scenario and grain. Group published cells and selected calculated cells separately from regional printed totals. Partition each mass, activity and rank window by basis, grain, scenario and size before filtering. Return a factor only when common to the group | Q03 activity, Q06 road ranks, Q08 calculated margins, direct Decimal sums and independent display targets |
+| Q14 | Three dataset_source links joined to their source_artifact identities. Project parent and digest plus the method's safe agency, canonical URL and locator | Offline comparison with all three pinned registry records and parent relationships |
+
+The [fingerprint](../apps/api/src/ceii/api/selection.py) orders complete scoped JSONB rows under C collation, hashes the array using SHA-256 and checks the run contract and local database identity. The same database configuration must serialize timestamps consistently. A change, including a different serialization, invalidates the preview until fresh verification. The full check is sized for this bounded pilot. Reassess its cost and scope before any larger release.

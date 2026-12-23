@@ -12,6 +12,8 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
+from .api.routes import install
+from .api.selection import Selection
 from .config import Settings, database_url, test_target
 
 Probe = Callable[[], Awaitable[bool]]
@@ -43,8 +45,17 @@ def get_probe(request: Request) -> Probe:
     return lambda: probe_db(request.app.state.engine)
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None, *, selection: Selection | None = None
+) -> FastAPI:
     cfg = settings or Settings()
+
+    if selection and (
+        cfg.environment != "development"
+        or not cfg.database_url
+        or database_url(cfg.database_url.get_secret_value()) != test_target()
+    ):
+        raise ValueError("Preview requires the dedicated development target")
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -67,7 +78,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(
-        CORSMiddleware, allow_origins=cfg.origins.split(","), allow_methods=["GET"]
+        CORSMiddleware,
+        allow_origins=cfg.origins.split(","),
+        allow_methods=["GET"],
+        allow_headers=["Inventory-Version"],
     )
 
     @app.get("/health")
@@ -87,6 +101,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         log.warning('{"event":"readiness_failed","status":503}')
         return JSONResponse(status_code=503, content=Unavailable().model_dump())
 
+    install(app, selection)
     return app
 
 

@@ -9,7 +9,8 @@ dir=$(mktemp -d "$PWD/.cache/reversal.XXXXXXXX")
 export COMPOSE_PROJECT_NAME="ceii02reversal$(basename "$dir" | cut -d. -f2 | tr '[:upper:]' '[:lower:]')"
 test -z "$(docker ps -aq --filter label=com.docker.compose.project="$COMPOSE_PROJECT_NAME")"
 test -z "$(docker volume ls -q --filter name="${COMPOSE_PROJECT_NAME}_pgdata")"
-mkdir -p "$dir"/apps/api "$dir"/apps/web "$dir"/scripts "$dir"/data
+mkdir -p "$dir"/docs "$dir"/apps/api "$dir"/apps/web "$dir"/scripts "$dir"/data
+cp docs/openapi.json "$dir/docs/"
 cp compose.yaml "$dir/"
 cp scripts/local.py scripts/api-check.sh scripts/init-test.sh "$dir/scripts/"
 chmod 644 "$dir/scripts/init-test.sh"
@@ -46,7 +47,10 @@ from ceii.main import create_app
 async def startup():
     app = create_app()
     async with app.router.lifespan_context(app):
-        assert {r.path for r in app.routes} == {"/ready", "/health"}
+        from ceii.contract import EXPECTED, contract
+        assert set(app.openapi()["paths"]) == EXPECTED
+        print(sorted(EXPECTED))
+        assert contract()
 asyncio.run(startup())
 assert find_spec("pandas") is None'
   .venv/bin/alembic upgrade head
