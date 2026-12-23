@@ -3,7 +3,7 @@ An independent environmental engineering platform for California emissions inven
 
 ## Current scope
 
-**California Emissions Inventory Intelligence (CEII)** is independent research with no agency affiliation or endorsement. The platform above is the project direction. The service-status page and two API probes remain separate from local PostgreSQL inventory analytics and the offline [feasibility review](research/scientific-data-feasibility.md). No inventory has been published. Database readiness says nothing about scientific validity.
+**California Emissions Inventory Intelligence (CEII)** is independent research with no agency affiliation or endorsement. The platform above is the project direction. The service-status page still uses two independent probes. The [read-only API](docs/api.md) adds a guarded local preview of PostgreSQL analytics. See the [feasibility review](research/scientific-data-feasibility.md) for the source decisions. No inventory has been published. Database readiness says nothing about scientific validity.
 
 The study concerns uncontrolled primary PM10 and PM2.5 from entrained paved road dust in Riverside County, California, in 2023. See the [source registry](data/README.md), [architecture and roadmap](docs/architecture.md), [QA checklist](docs/qa.md), [deployment review](docs/deployment.md) and [local evidence](reports/foundation.md).
 
@@ -108,6 +108,18 @@ estimate_dust analyze --run "$runid" --report all
 ```
 
 Only estimation load writes calculation facts. For a read-only review omit both loads. The second load should return `identical replay`. Verify checks 30 executions, 480 cells and 30 findings. Analyze also accepts q08 through q12 individually. Outputs use JSON with decimal strings. Use exit 0 for success, 1 for validation or local operation failure and 2 for invalid syntax. See [method](docs/emissions-methodology.md), [sensitivity results](docs/sensitivity-analysis.md), [validation](docs/scientific-validation.md) and [acceptance evidence](reports/area-source-estimation.md). These are local research candidates awaiting review.
+
+## Local inventory API
+
+The standard application keeps inventory disabled in every environment. Use the [preview runbook](docs/api.md#local-preview) only after verifying ownership, the archive and the retained candidate above. The database and data group are required for local preflight. From the root with the preceding `id` and `runid` values, run the independent HTTP gate first. It owns its temporary loopback port. The final command starts the interactive preview.
+
+```sh
+(cd apps/api && uv run --locked --group data python ../../research/api_acceptance.py --dataset "$id" --run "$runid")
+python3 research/mobile_acceptance.py
+(cd apps/api && uv run --locked --group data python -m ceii.preview --dataset "$id" --run "$runid")
+```
+
+Mobile acceptance separately requires the original registered export. It stores an ignored, versioned local aggregation. There is no mobile HTTP surface. See [analytics](docs/inventory-analytics.md), [exports](docs/data-export.md), [mobile findings](docs/mobile-source-analysis.md), [Prompt 05 integration](docs/api.md#prompt-05-integration) and the [milestone evidence](reports/inventory-analytics-api.md). Stop the preview with Ctrl+C before starting another service on the same port.
 
 ### Run interactively
 

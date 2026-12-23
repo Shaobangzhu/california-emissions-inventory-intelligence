@@ -2,12 +2,21 @@
 
 import hashlib
 import json
+from collections.abc import Iterator
 from itertools import product
+from uuid import uuid4
 
 import pytest
+from sqlalchemy import select
 
-from ceii.inventory.normalize import FIELDS, PAGES, ROADS, UNIT
+from ceii.estimation import schema as s
+from ceii.estimation.domain import EDITION
+from ceii.estimation.service import Source
+from ceii.inventory import schema as original
+from ceii.inventory import storage as inventory
+from ceii.inventory.normalize import FIELDS, PAGES, ROADS, UNIT, normalize
 from ceii.inventory.sources import CONTEXT, METHOD, PILOT, Row
+from ceii.local_db import connection
 
 
 @pytest.fixture
@@ -81,3 +90,52 @@ def artificial_source() -> tuple[dict[str, Row], dict[str, bytes]]:
             },
         }
     return records, raw
+
+
+@pytest.fixture
+def sources(
+    synthetic: tuple[dict[str, Row], dict[str, bytes]],
+) -> Iterator[list[Source]]:
+    records, raw = synthetic
+    label = "synthetic-" + uuid4().hex
+    raw[METHOD] += label.encode()
+    # An artificial zero Freeway factor and zero fine fraction exercise SQL NULLs.
+    raw[PILOT] = raw[PILOT].replace(b"0.0123400,2,", b"0.0123400,0,") + b"\n"
+    raw[CONTEXT] = raw[CONTEXT].replace(b'"5"', b'"15"').replace(b'"0.12"', b'"0"')
+    # Distinguish synthetic artifacts even in concurrent CI processes.
+    for name, item in records.items():
+        item.update(
+            version=EDITION,
+            sha256=hashlib.sha256(raw[name]).hexdigest(),
+            bytes=len(raw[name]),
+        )
+    examples = [
+        Source(normalize(records, raw, label + suffix), ()) for suffix in ("a", "b")
+    ]
+    ids = [x.candidate.dataset for x in examples]
+    try:
+        for x in examples:
+            inventory.ingest(x.candidate)
+        yield examples
+    finally:
+        with connection(write=True) as db:
+            runs = select(s.run.c.run).where(s.run.c.dataset.in_(ids))
+            for t in (s.finding, s.fact, s.execution):
+                db.execute(t.delete().where(t.c.run.in_(runs)))
+            db.execute(s.run.delete().where(s.run.c.dataset.in_(ids)))
+            for table in reversed(list(inventory.tables(examples[0].candidate))):
+                db.execute(table.delete().where(table.c.dataset.in_(ids)))
+            db.execute(
+                original.artifact.delete().where(
+                    original.artifact.c.artifact.in_(
+                        [
+                            a["artifact"]
+                            for a in inventory.artifacts(examples[0].candidate)
+                        ]
+                    ),
+                    original.artifact.c.registry["agency"].astext == "Synthetic",
+                    ~original.artifact.c.artifact.in_(
+                        select(original.lineage.c.artifact)
+                    ),
+                )
+            )

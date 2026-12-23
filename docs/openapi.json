@@ -1,0 +1,3606 @@
+{
+  "components": {
+    "schemas": {
+      "Aggregate": {
+        "properties": {
+          "activity_pct": {
+            "title": "Activity Pct",
+            "type": "string"
+          },
+          "annual_vmt_million": {
+            "title": "Annual Vmt Million",
+            "type": "string"
+          },
+          "basin": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Basin"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "basis": {
+            "$ref": "#/components/schemas/Basis"
+          },
+          "contribution_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contribution Pct"
+          },
+          "county_mass": {
+            "title": "County Mass",
+            "type": "string"
+          },
+          "difference_points": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difference Points"
+          },
+          "district": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/District"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "grain": {
+            "$ref": "#/components/schemas/Grain"
+          },
+          "mass": {
+            "title": "Mass",
+            "type": "string"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Method"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pm10_lb_per_million_vmt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pm10 Lb Per Million Vmt"
+          },
+          "pollutant": {
+            "$ref": "#/components/schemas/Pollutant"
+          },
+          "ranking": {
+            "title": "Ranking",
+            "type": "integer"
+          },
+          "road": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Road"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scenario": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scenario"
+          }
+        },
+        "required": [
+          "basin",
+          "district",
+          "road",
+          "grain",
+          "basis",
+          "path",
+          "scenario",
+          "pollutant",
+          "annual_vmt_million",
+          "pm10_lb_per_million_vmt",
+          "mass",
+          "county_mass",
+          "contribution_pct",
+          "activity_pct",
+          "ranking",
+          "difference_points"
+        ],
+        "title": "Aggregate",
+        "type": "object"
+      },
+      "Basin": {
+        "enum": [
+          "MD",
+          "SC",
+          "SS"
+        ],
+        "type": "string"
+      },
+      "Basis": {
+        "enum": [
+          "published cells",
+          "printed totals",
+          "published_factor",
+          "engineering_equation"
+        ],
+        "type": "string"
+      },
+      "Comparison": {
+        "properties": {
+          "absolute": {
+            "title": "Absolute",
+            "type": "string"
+          },
+          "basin": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Basin"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "basis": {
+            "enum": [
+              "published cells",
+              "printed totals",
+              "published_factor"
+            ],
+            "title": "Basis",
+            "type": "string"
+          },
+          "calculated": {
+            "title": "Calculated",
+            "type": "string"
+          },
+          "district": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/District"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "grain": {
+            "$ref": "#/components/schemas/Grain"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Method"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pollutant": {
+            "$ref": "#/components/schemas/Pollutant"
+          },
+          "reference": {
+            "title": "Reference",
+            "type": "string"
+          },
+          "relative_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relative Pct"
+          },
+          "result": {
+            "$ref": "#/components/schemas/Result"
+          },
+          "road": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Road"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scenario": {
+            "anyOf": [
+              {
+                "const": "baseline",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scenario"
+          },
+          "signed": {
+            "title": "Signed",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "value_basis": {
+            "enum": [
+              "published cells",
+              "published_factor",
+              "engineering_equation"
+            ],
+            "title": "Value Basis",
+            "type": "string"
+          },
+          "zero_reference": {
+            "title": "Zero Reference",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "unit",
+          "signed",
+          "absolute",
+          "relative_pct",
+          "zero_reference",
+          "result",
+          "basin",
+          "district",
+          "road",
+          "grain",
+          "value_basis",
+          "path",
+          "scenario",
+          "pollutant",
+          "basis",
+          "calculated",
+          "reference"
+        ],
+        "title": "Comparison",
+        "type": "object"
+      },
+      "Disabled": {
+        "properties": {
+          "mode": {
+            "const": "disabled",
+            "default": "disabled",
+            "title": "Mode",
+            "type": "string"
+          },
+          "publication_authorized": {
+            "const": false,
+            "default": false,
+            "title": "Publication Authorized",
+            "type": "boolean"
+          }
+        },
+        "title": "Disabled",
+        "type": "object"
+      },
+      "District": {
+        "enum": [
+          "MOJ",
+          "SC"
+        ],
+        "type": "string"
+      },
+      "Error": {
+        "properties": {
+          "error": {
+            "enum": [
+              "invalid_request",
+              "version_conflict",
+              "inventory_disabled",
+              "inventory_unavailable",
+              "database_unavailable",
+              "method_not_allowed",
+              "not_found",
+              "internal_error"
+            ],
+            "title": "Error",
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "title": "Error",
+        "type": "object"
+      },
+      "Export": {
+        "properties": {
+          "absolute": {
+            "title": "Absolute",
+            "type": "string"
+          },
+          "basis": {
+            "const": "published cells",
+            "default": "published cells",
+            "title": "Basis",
+            "type": "string"
+          },
+          "calculated": {
+            "title": "Calculated",
+            "type": "string"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "computation": {
+            "title": "Computation",
+            "type": "string"
+          },
+          "dataset": {
+            "title": "Dataset",
+            "type": "string"
+          },
+          "edition": {
+            "title": "Edition",
+            "type": "string"
+          },
+          "geoid": {
+            "title": "Geoid",
+            "type": "string"
+          },
+          "grain": {
+            "const": "road",
+            "default": "road",
+            "title": "Grain",
+            "type": "string"
+          },
+          "mode": {
+            "const": "local_preview",
+            "title": "Mode",
+            "type": "string"
+          },
+          "path": {
+            "$ref": "#/components/schemas/Method"
+          },
+          "pollutant": {
+            "$ref": "#/components/schemas/Pollutant"
+          },
+          "publication_authorized": {
+            "const": false,
+            "default": false,
+            "title": "Publication Authorized",
+            "type": "boolean"
+          },
+          "reference": {
+            "title": "Reference",
+            "type": "string"
+          },
+          "relative_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relative Pct"
+          },
+          "result": {
+            "$ref": "#/components/schemas/Result"
+          },
+          "road": {
+            "$ref": "#/components/schemas/Road"
+          },
+          "run": {
+            "title": "Run",
+            "type": "string"
+          },
+          "scenario": {
+            "const": "baseline",
+            "default": "baseline",
+            "title": "Scenario",
+            "type": "string"
+          },
+          "scientific_status": {
+            "title": "Scientific Status",
+            "type": "string"
+          },
+          "signed": {
+            "title": "Signed",
+            "type": "string"
+          },
+          "source": {
+            "default": "CARB Section 7.9 Tables 10–11",
+            "title": "Source",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          },
+          "year": {
+            "title": "Year",
+            "type": "integer"
+          },
+          "zero_reference": {
+            "title": "Zero Reference",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "dataset",
+          "run",
+          "version",
+          "mode",
+          "geoid",
+          "year",
+          "category",
+          "edition",
+          "road",
+          "pollutant",
+          "path",
+          "unit",
+          "calculated",
+          "reference",
+          "signed",
+          "absolute",
+          "relative_pct",
+          "zero_reference",
+          "result",
+          "computation",
+          "scientific_status"
+        ],
+        "title": "Export",
+        "type": "object"
+      },
+      "Factor": {
+        "properties": {
+          "absolute": {
+            "title": "Absolute",
+            "type": "string"
+          },
+          "basin": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Basin"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "district": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/District"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "equation": {
+            "title": "Equation",
+            "type": "string"
+          },
+          "grain": {
+            "const": "cell",
+            "default": "cell",
+            "title": "Grain",
+            "type": "string"
+          },
+          "path": {
+            "const": "engineering_equation",
+            "title": "Path",
+            "type": "string"
+          },
+          "published": {
+            "title": "Published",
+            "type": "string"
+          },
+          "relative_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relative Pct"
+          },
+          "result": {
+            "$ref": "#/components/schemas/Result"
+          },
+          "road": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Road"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scenario": {
+            "const": "baseline",
+            "title": "Scenario",
+            "type": "string"
+          },
+          "signed": {
+            "title": "Signed",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "zero_reference": {
+            "title": "Zero Reference",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "unit",
+          "signed",
+          "absolute",
+          "relative_pct",
+          "zero_reference",
+          "result",
+          "basin",
+          "district",
+          "road",
+          "path",
+          "scenario",
+          "published",
+          "equation"
+        ],
+        "title": "Factor",
+        "type": "object"
+      },
+      "Finding": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence"
+          },
+          "follow_up": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Follow Up"
+          },
+          "result": {
+            "$ref": "#/components/schemas/Result"
+          },
+          "scope": {
+            "title": "Scope",
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "info",
+              "warning"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "scope",
+          "category",
+          "severity",
+          "result",
+          "detail",
+          "evidence",
+          "unit",
+          "source",
+          "follow_up"
+        ],
+        "title": "Finding",
+        "type": "object"
+      },
+      "Grain": {
+        "enum": [
+          "county",
+          "region",
+          "road",
+          "cell"
+        ],
+        "type": "string"
+      },
+      "Live": {
+        "properties": {
+          "status": {
+            "const": "live",
+            "default": "live",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "title": "Live",
+        "type": "object"
+      },
+      "Metadata": {
+        "properties": {
+          "activity_unit": {
+            "default": "million VMT/year",
+            "title": "Activity Unit",
+            "type": "string"
+          },
+          "category": {
+            "default": "Uncontrolled primary entrained paved road dust",
+            "title": "Category",
+            "type": "string"
+          },
+          "computation": {
+            "const": "VERIFIED",
+            "default": "VERIFIED",
+            "title": "Computation",
+            "type": "string"
+          },
+          "contract": {
+            "default": "riverside-1",
+            "title": "Contract",
+            "type": "string"
+          },
+          "county": {
+            "default": "Riverside",
+            "title": "County",
+            "type": "string"
+          },
+          "dataset": {
+            "title": "Dataset",
+            "type": "string"
+          },
+          "edition": {
+            "default": "September 2026",
+            "title": "Edition",
+            "type": "string"
+          },
+          "engine": {
+            "default": "prd-1",
+            "title": "Engine",
+            "type": "string"
+          },
+          "geoid": {
+            "default": "06065",
+            "title": "Geoid",
+            "type": "string"
+          },
+          "limitations": {
+            "default": [
+              "PM2.5 is nested within PM10",
+              "One county and year only",
+              "No observations, exposure or compliance inference"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "mode": {
+            "const": "local_preview",
+            "default": "local_preview",
+            "title": "Mode",
+            "type": "string"
+          },
+          "policy": {
+            "default": "decimal50-even-1",
+            "title": "Policy",
+            "type": "string"
+          },
+          "publication_authorized": {
+            "const": false,
+            "default": false,
+            "title": "Publication Authorized",
+            "type": "boolean"
+          },
+          "run": {
+            "title": "Run",
+            "type": "string"
+          },
+          "scientific_status": {
+            "default": "Research estimates with unresolved findings",
+            "title": "Scientific Status",
+            "type": "string"
+          },
+          "unit": {
+            "default": "US short tons/year",
+            "title": "Unit",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          },
+          "year": {
+            "default": 2023,
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "dataset",
+          "run",
+          "version"
+        ],
+        "title": "Metadata",
+        "type": "object"
+      },
+      "Method": {
+        "enum": [
+          "published_factor",
+          "engineering_equation"
+        ],
+        "type": "string"
+      },
+      "Methodology": {
+        "properties": {
+          "activity_unit": {
+            "default": "million VMT/year",
+            "title": "Activity Unit",
+            "type": "string"
+          },
+          "allocation": {
+            "default": "County annual VMT × road fraction × basin/district fraction (Tables 2–3)",
+            "title": "Allocation",
+            "type": "string"
+          },
+          "category": {
+            "default": "Uncontrolled primary entrained paved road dust",
+            "title": "Category",
+            "type": "string"
+          },
+          "computation": {
+            "const": "VERIFIED",
+            "default": "VERIFIED",
+            "title": "Computation",
+            "type": "string"
+          },
+          "contract": {
+            "default": "riverside-1",
+            "title": "Contract",
+            "type": "string"
+          },
+          "conversion": {
+            "default": "Million VMT × lb per million VMT / 2000. PM2.5 uses Profile 471 PM2.5 fraction divided by PM10 fraction.",
+            "title": "Conversion",
+            "type": "string"
+          },
+          "county": {
+            "default": "Riverside",
+            "title": "County",
+            "type": "string"
+          },
+          "dataset": {
+            "title": "Dataset",
+            "type": "string"
+          },
+          "edition": {
+            "default": "September 2026",
+            "title": "Edition",
+            "type": "string"
+          },
+          "engine": {
+            "default": "prd-1",
+            "title": "Engine",
+            "type": "string"
+          },
+          "engineering_equation": {
+            "default": "Page 5: 10^6 × k × silt^0.91 × weight^1.02 × (1 - wet days / (4 × annual days))",
+            "title": "Engineering Equation",
+            "type": "string"
+          },
+          "external_example": {
+            "default": "El Dorado LT/ED Table 13 p. 33 Major PM10 prints 31.01 versus 31.09635770 from Steps 4 and 5. Excluded from Riverside.",
+            "title": "External Example",
+            "type": "string"
+          },
+          "geoid": {
+            "default": "06065",
+            "title": "Geoid",
+            "type": "string"
+          },
+          "limitations": {
+            "default": [
+              "PM2.5 is nested within PM10",
+              "One county and year only",
+              "No observations, exposure or compliance inference"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "mode": {
+            "const": "local_preview",
+            "default": "local_preview",
+            "title": "Mode",
+            "type": "string"
+          },
+          "policy": {
+            "default": "decimal50-even-1",
+            "title": "Policy",
+            "type": "string"
+          },
+          "publication_authorized": {
+            "const": false,
+            "default": false,
+            "title": "Publication Authorized",
+            "type": "boolean"
+          },
+          "published_factor": {
+            "default": "Table 5 adjusted PM10 factor",
+            "title": "Published Factor",
+            "type": "string"
+          },
+          "references": {
+            "default": "Tables 10–11. Cell sums and printed totals have distinct precision.",
+            "title": "References",
+            "type": "string"
+          },
+          "regional_limit": {
+            "default": "Opposite MD/MOJ and MD/SC residuals partly cancel. County agreement cannot establish regional agreement.",
+            "title": "Regional Limit",
+            "type": "string"
+          },
+          "run": {
+            "title": "Run",
+            "type": "string"
+          },
+          "scientific_status": {
+            "default": "Research estimates with unresolved findings",
+            "title": "Scientific Status",
+            "type": "string"
+          },
+          "sensitivity": {
+            "default": "Single-input experiments against matching baseline. No predictive or uncertainty interpretation.",
+            "title": "Sensitivity",
+            "type": "string"
+          },
+          "unit": {
+            "default": "US short tons/year",
+            "title": "Unit",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          },
+          "year": {
+            "default": 2023,
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "dataset",
+          "run",
+          "version"
+        ],
+        "title": "Methodology",
+        "type": "object"
+      },
+      "Pollutant": {
+        "enum": [
+          "PM10",
+          "PM2.5"
+        ],
+        "type": "string"
+      },
+      "Ready": {
+        "properties": {
+          "status": {
+            "const": "ready",
+            "default": "ready",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "title": "Ready",
+        "type": "object"
+      },
+      "Report_Aggregate_": {
+        "properties": {
+          "activity_unit": {
+            "default": "million VMT/year",
+            "title": "Activity Unit",
+            "type": "string"
+          },
+          "category": {
+            "default": "Uncontrolled primary entrained paved road dust",
+            "title": "Category",
+            "type": "string"
+          },
+          "computation": {
+            "const": "VERIFIED",
+            "default": "VERIFIED",
+            "title": "Computation",
+            "type": "string"
+          },
+          "contract": {
+            "default": "riverside-1",
+            "title": "Contract",
+            "type": "string"
+          },
+          "county": {
+            "default": "Riverside",
+            "title": "County",
+            "type": "string"
+          },
+          "dataset": {
+            "title": "Dataset",
+            "type": "string"
+          },
+          "edition": {
+            "default": "September 2026",
+            "title": "Edition",
+            "type": "string"
+          },
+          "engine": {
+            "default": "prd-1",
+            "title": "Engine",
+            "type": "string"
+          },
+          "geoid": {
+            "default": "06065",
+            "title": "Geoid",
+            "type": "string"
+          },
+          "limitations": {
+            "default": [
+              "PM2.5 is nested within PM10",
+              "One county and year only",
+              "No observations, exposure or compliance inference"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "mode": {
+            "const": "local_preview",
+            "default": "local_preview",
+            "title": "Mode",
+            "type": "string"
+          },
+          "policy": {
+            "default": "decimal50-even-1",
+            "title": "Policy",
+            "type": "string"
+          },
+          "publication_authorized": {
+            "const": false,
+            "default": false,
+            "title": "Publication Authorized",
+            "type": "boolean"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/Aggregate"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "run": {
+            "title": "Run",
+            "type": "string"
+          },
+          "scientific_status": {
+            "default": "Research estimates with unresolved findings",
+            "title": "Scientific Status",
+            "type": "string"
+          },
+          "unit": {
+            "default": "US short tons/year",
+            "title": "Unit",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          },
+          "year": {
+            "default": 2023,
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "dataset",
+          "run",
+          "version",
+          "rows"
+        ],
+        "title": "Report[Aggregate]",
+        "type": "object"
+      },
+      "Report_Comparison_": {
+        "properties": {
+          "activity_unit": {
+            "default": "million VMT/year",
+            "title": "Activity Unit",
+            "type": "string"
+          },
+          "category": {
+            "default": "Uncontrolled primary entrained paved road dust",
+            "title": "Category",
+            "type": "string"
+          },
+          "computation": {
+            "const": "VERIFIED",
+            "default": "VERIFIED",
+            "title": "Computation",
+            "type": "string"
+          },
+          "contract": {
+            "default": "riverside-1",
+            "title": "Contract",
+            "type": "string"
+          },
+          "county": {
+            "default": "Riverside",
+            "title": "County",
+            "type": "string"
+          },
+          "dataset": {
+            "title": "Dataset",
+            "type": "string"
+          },
+          "edition": {
+            "default": "September 2026",
+            "title": "Edition",
+            "type": "string"
+          },
+          "engine": {
+            "default": "prd-1",
+            "title": "Engine",
+            "type": "string"
+          },
+          "geoid": {
+            "default": "06065",
+            "title": "Geoid",
+            "type": "string"
+          },
+          "limitations": {
+            "default": [
+              "PM2.5 is nested within PM10",
+              "One county and year only",
+              "No observations, exposure or compliance inference"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "mode": {
+            "const": "local_preview",
+            "default": "local_preview",
+            "title": "Mode",
+            "type": "string"
+          },
+          "policy": {
+            "default": "decimal50-even-1",
+            "title": "Policy",
+            "type": "string"
+          },
+          "publication_authorized": {
+            "const": false,
+            "default": false,
+            "title": "Publication Authorized",
+            "type": "boolean"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/Comparison"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "run": {
+            "title": "Run",
+            "type": "string"
+          },
+          "scientific_status": {
+            "default": "Research estimates with unresolved findings",
+            "title": "Scientific Status",
+            "type": "string"
+          },
+          "unit": {
+            "default": "US short tons/year",
+            "title": "Unit",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          },
+          "year": {
+            "default": 2023,
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "dataset",
+          "run",
+          "version",
+          "rows"
+        ],
+        "title": "Report[Comparison]",
+        "type": "object"
+      },
+      "Report_Factor_": {
+        "properties": {
+          "activity_unit": {
+            "default": "million VMT/year",
+            "title": "Activity Unit",
+            "type": "string"
+          },
+          "category": {
+            "default": "Uncontrolled primary entrained paved road dust",
+            "title": "Category",
+            "type": "string"
+          },
+          "computation": {
+            "const": "VERIFIED",
+            "default": "VERIFIED",
+            "title": "Computation",
+            "type": "string"
+          },
+          "contract": {
+            "default": "riverside-1",
+            "title": "Contract",
+            "type": "string"
+          },
+          "county": {
+            "default": "Riverside",
+            "title": "County",
+            "type": "string"
+          },
+          "dataset": {
+            "title": "Dataset",
+            "type": "string"
+          },
+          "edition": {
+            "default": "September 2026",
+            "title": "Edition",
+            "type": "string"
+          },
+          "engine": {
+            "default": "prd-1",
+            "title": "Engine",
+            "type": "string"
+          },
+          "geoid": {
+            "default": "06065",
+            "title": "Geoid",
+            "type": "string"
+          },
+          "limitations": {
+            "default": [
+              "PM2.5 is nested within PM10",
+              "One county and year only",
+              "No observations, exposure or compliance inference"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "mode": {
+            "const": "local_preview",
+            "default": "local_preview",
+            "title": "Mode",
+            "type": "string"
+          },
+          "policy": {
+            "default": "decimal50-even-1",
+            "title": "Policy",
+            "type": "string"
+          },
+          "publication_authorized": {
+            "const": false,
+            "default": false,
+            "title": "Publication Authorized",
+            "type": "boolean"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/Factor"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "run": {
+            "title": "Run",
+            "type": "string"
+          },
+          "scientific_status": {
+            "default": "Research estimates with unresolved findings",
+            "title": "Scientific Status",
+            "type": "string"
+          },
+          "unit": {
+            "default": "US short tons/year",
+            "title": "Unit",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          },
+          "year": {
+            "default": 2023,
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "dataset",
+          "run",
+          "version",
+          "rows"
+        ],
+        "title": "Report[Factor]",
+        "type": "object"
+      },
+      "Report_Finding_": {
+        "properties": {
+          "activity_unit": {
+            "default": "million VMT/year",
+            "title": "Activity Unit",
+            "type": "string"
+          },
+          "category": {
+            "default": "Uncontrolled primary entrained paved road dust",
+            "title": "Category",
+            "type": "string"
+          },
+          "computation": {
+            "const": "VERIFIED",
+            "default": "VERIFIED",
+            "title": "Computation",
+            "type": "string"
+          },
+          "contract": {
+            "default": "riverside-1",
+            "title": "Contract",
+            "type": "string"
+          },
+          "county": {
+            "default": "Riverside",
+            "title": "County",
+            "type": "string"
+          },
+          "dataset": {
+            "title": "Dataset",
+            "type": "string"
+          },
+          "edition": {
+            "default": "September 2026",
+            "title": "Edition",
+            "type": "string"
+          },
+          "engine": {
+            "default": "prd-1",
+            "title": "Engine",
+            "type": "string"
+          },
+          "geoid": {
+            "default": "06065",
+            "title": "Geoid",
+            "type": "string"
+          },
+          "limitations": {
+            "default": [
+              "PM2.5 is nested within PM10",
+              "One county and year only",
+              "No observations, exposure or compliance inference"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "mode": {
+            "const": "local_preview",
+            "default": "local_preview",
+            "title": "Mode",
+            "type": "string"
+          },
+          "policy": {
+            "default": "decimal50-even-1",
+            "title": "Policy",
+            "type": "string"
+          },
+          "publication_authorized": {
+            "const": false,
+            "default": false,
+            "title": "Publication Authorized",
+            "type": "boolean"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "run": {
+            "title": "Run",
+            "type": "string"
+          },
+          "scientific_status": {
+            "default": "Research estimates with unresolved findings",
+            "title": "Scientific Status",
+            "type": "string"
+          },
+          "unit": {
+            "default": "US short tons/year",
+            "title": "Unit",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          },
+          "year": {
+            "default": 2023,
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "dataset",
+          "run",
+          "version",
+          "rows"
+        ],
+        "title": "Report[Finding]",
+        "type": "object"
+      },
+      "Report_ResponseDelta_": {
+        "properties": {
+          "activity_unit": {
+            "default": "million VMT/year",
+            "title": "Activity Unit",
+            "type": "string"
+          },
+          "category": {
+            "default": "Uncontrolled primary entrained paved road dust",
+            "title": "Category",
+            "type": "string"
+          },
+          "computation": {
+            "const": "VERIFIED",
+            "default": "VERIFIED",
+            "title": "Computation",
+            "type": "string"
+          },
+          "contract": {
+            "default": "riverside-1",
+            "title": "Contract",
+            "type": "string"
+          },
+          "county": {
+            "default": "Riverside",
+            "title": "County",
+            "type": "string"
+          },
+          "dataset": {
+            "title": "Dataset",
+            "type": "string"
+          },
+          "edition": {
+            "default": "September 2026",
+            "title": "Edition",
+            "type": "string"
+          },
+          "engine": {
+            "default": "prd-1",
+            "title": "Engine",
+            "type": "string"
+          },
+          "geoid": {
+            "default": "06065",
+            "title": "Geoid",
+            "type": "string"
+          },
+          "limitations": {
+            "default": [
+              "PM2.5 is nested within PM10",
+              "One county and year only",
+              "No observations, exposure or compliance inference"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "mode": {
+            "const": "local_preview",
+            "default": "local_preview",
+            "title": "Mode",
+            "type": "string"
+          },
+          "policy": {
+            "default": "decimal50-even-1",
+            "title": "Policy",
+            "type": "string"
+          },
+          "publication_authorized": {
+            "const": false,
+            "default": false,
+            "title": "Publication Authorized",
+            "type": "boolean"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ResponseDelta"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "run": {
+            "title": "Run",
+            "type": "string"
+          },
+          "scientific_status": {
+            "default": "Research estimates with unresolved findings",
+            "title": "Scientific Status",
+            "type": "string"
+          },
+          "unit": {
+            "default": "US short tons/year",
+            "title": "Unit",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          },
+          "year": {
+            "default": 2023,
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "dataset",
+          "run",
+          "version",
+          "rows"
+        ],
+        "title": "Report[ResponseDelta]",
+        "type": "object"
+      },
+      "ResponseDelta": {
+        "properties": {
+          "absolute": {
+            "title": "Absolute",
+            "type": "string"
+          },
+          "applicable": {
+            "const": true,
+            "title": "Applicable",
+            "type": "boolean"
+          },
+          "baseline": {
+            "const": "baseline",
+            "title": "Baseline",
+            "type": "string"
+          },
+          "grain": {
+            "const": "county",
+            "default": "county",
+            "title": "Grain",
+            "type": "string"
+          },
+          "interpretation": {
+            "title": "Interpretation",
+            "type": "string"
+          },
+          "mass": {
+            "title": "Mass",
+            "type": "string"
+          },
+          "modified": {
+            "title": "Modified",
+            "type": "string"
+          },
+          "original": {
+            "title": "Original",
+            "type": "string"
+          },
+          "parameter": {
+            "title": "Parameter",
+            "type": "string"
+          },
+          "parameter_unit": {
+            "title": "Parameter Unit",
+            "type": "string"
+          },
+          "path": {
+            "$ref": "#/components/schemas/Method"
+          },
+          "pollutant": {
+            "$ref": "#/components/schemas/Pollutant"
+          },
+          "reference": {
+            "title": "Reference",
+            "type": "string"
+          },
+          "relative_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relative Pct"
+          },
+          "result": {
+            "$ref": "#/components/schemas/Result"
+          },
+          "scenario": {
+            "title": "Scenario",
+            "type": "string"
+          },
+          "signed": {
+            "title": "Signed",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "zero_reference": {
+            "title": "Zero Reference",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "unit",
+          "signed",
+          "absolute",
+          "relative_pct",
+          "zero_reference",
+          "result",
+          "path",
+          "scenario",
+          "pollutant",
+          "title",
+          "parameter",
+          "parameter_unit",
+          "original",
+          "modified",
+          "interpretation",
+          "baseline",
+          "reference",
+          "mass",
+          "applicable"
+        ],
+        "title": "ResponseDelta",
+        "type": "object"
+      },
+      "Result": {
+        "enum": [
+          "VERIFIED",
+          "DISCREPANCY",
+          "CONSISTENT_WITH_ROUNDING",
+          "LIMITATION",
+          "UNRESOLVED",
+          "ZERO_REFERENCE",
+          "RESPONSE"
+        ],
+        "type": "string"
+      },
+      "Road": {
+        "enum": [
+          "Freeway",
+          "Major",
+          "Collector",
+          "Local"
+        ],
+        "type": "string"
+      },
+      "Source": {
+        "properties": {
+          "artifact": {
+            "title": "Artifact",
+            "type": "string"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent"
+          },
+          "role": {
+            "enum": [
+              "method",
+              "pilot",
+              "context"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "artifact",
+          "parent",
+          "sha256",
+          "version"
+        ],
+        "title": "Source",
+        "type": "object"
+      },
+      "Sources": {
+        "properties": {
+          "activity_unit": {
+            "default": "million VMT/year",
+            "title": "Activity Unit",
+            "type": "string"
+          },
+          "agency": {
+            "title": "Agency",
+            "type": "string"
+          },
+          "canonical": {
+            "title": "Canonical",
+            "type": "string"
+          },
+          "category": {
+            "default": "Uncontrolled primary entrained paved road dust",
+            "title": "Category",
+            "type": "string"
+          },
+          "computation": {
+            "const": "VERIFIED",
+            "default": "VERIFIED",
+            "title": "Computation",
+            "type": "string"
+          },
+          "contract": {
+            "default": "riverside-1",
+            "title": "Contract",
+            "type": "string"
+          },
+          "county": {
+            "default": "Riverside",
+            "title": "County",
+            "type": "string"
+          },
+          "dataset": {
+            "title": "Dataset",
+            "type": "string"
+          },
+          "edition": {
+            "default": "September 2026",
+            "title": "Edition",
+            "type": "string"
+          },
+          "engine": {
+            "default": "prd-1",
+            "title": "Engine",
+            "type": "string"
+          },
+          "geoid": {
+            "default": "06065",
+            "title": "Geoid",
+            "type": "string"
+          },
+          "limitations": {
+            "default": [
+              "PM2.5 is nested within PM10",
+              "One county and year only",
+              "No observations, exposure or compliance inference"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "locator": {
+            "title": "Locator",
+            "type": "string"
+          },
+          "mode": {
+            "const": "local_preview",
+            "default": "local_preview",
+            "title": "Mode",
+            "type": "string"
+          },
+          "policy": {
+            "default": "decimal50-even-1",
+            "title": "Policy",
+            "type": "string"
+          },
+          "publication_authorized": {
+            "const": false,
+            "default": false,
+            "title": "Publication Authorized",
+            "type": "boolean"
+          },
+          "rights": {
+            "default": "Local research only. Redistribution unresolved.",
+            "title": "Rights",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/Source"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "run": {
+            "title": "Run",
+            "type": "string"
+          },
+          "scientific_status": {
+            "default": "Research estimates with unresolved findings",
+            "title": "Scientific Status",
+            "type": "string"
+          },
+          "title": {
+            "default": "Entrained Paved Road Dust, Section 7.9",
+            "title": "Title",
+            "type": "string"
+          },
+          "unit": {
+            "default": "US short tons/year",
+            "title": "Unit",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          },
+          "year": {
+            "default": 2023,
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "dataset",
+          "run",
+          "version",
+          "rows",
+          "agency",
+          "canonical",
+          "locator"
+        ],
+        "title": "Sources",
+        "type": "object"
+      },
+      "Unavailable": {
+        "properties": {
+          "status": {
+            "const": "unavailable",
+            "default": "unavailable",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "title": "Unavailable",
+        "type": "object"
+      },
+      "Version": {
+        "properties": {
+          "dataset": {
+            "title": "Dataset",
+            "type": "string"
+          },
+          "mode": {
+            "const": "local_preview",
+            "default": "local_preview",
+            "title": "Mode",
+            "type": "string"
+          },
+          "publication_authorized": {
+            "const": false,
+            "default": false,
+            "title": "Publication Authorized",
+            "type": "boolean"
+          },
+          "run": {
+            "title": "Run",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dataset",
+          "run",
+          "version"
+        ],
+        "title": "Version",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "FastAPI",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/exports/inventory.csv": {
+      "get": {
+        "operationId": "export_csv_api_v1_exports_inventory_csv_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "pollutant",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Pollutant"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pollutant"
+            }
+          },
+          {
+            "in": "query",
+            "name": "path",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Method"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Path"
+            }
+          },
+          {
+            "in": "query",
+            "name": "road",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Road"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Road"
+            }
+          },
+          {
+            "in": "header",
+            "name": "inventory-version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-f0-9]{64}\\.[a-f0-9]{64}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Inventory-Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Export Csv"
+      }
+    },
+    "/api/v1/exports/inventory.json": {
+      "get": {
+        "operationId": "export_json_api_v1_exports_inventory_json_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "pollutant",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Pollutant"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pollutant"
+            }
+          },
+          {
+            "in": "query",
+            "name": "path",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Method"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Path"
+            }
+          },
+          {
+            "in": "query",
+            "name": "road",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Road"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Road"
+            }
+          },
+          {
+            "in": "header",
+            "name": "inventory-version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-f0-9]{64}\\.[a-f0-9]{64}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Inventory-Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Export"
+                  },
+                  "title": "Response Export Json Api V1 Exports Inventory Json Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Export Json"
+      }
+    },
+    "/api/v1/inventory/cells": {
+      "get": {
+        "operationId": "cells_api_v1_inventory_cells_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "basin",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Basin"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Basin"
+            }
+          },
+          {
+            "in": "query",
+            "name": "district",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/District"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "District"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pollutant",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Pollutant"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pollutant"
+            }
+          },
+          {
+            "in": "query",
+            "name": "path",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Method"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Path"
+            }
+          },
+          {
+            "in": "query",
+            "name": "road",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Road"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Road"
+            }
+          },
+          {
+            "in": "query",
+            "name": "scenario",
+            "required": false,
+            "schema": {
+              "default": "baseline",
+              "pattern": "^(baseline|S0[1-8]_[a-z0-9_]{1,24})$",
+              "title": "Scenario",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "inventory-version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-f0-9]{64}\\.[a-f0-9]{64}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Inventory-Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report_Aggregate_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Cells"
+      }
+    },
+    "/api/v1/inventory/comparisons": {
+      "get": {
+        "operationId": "comparisons_api_v1_inventory_comparisons_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "basin",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Basin"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Basin"
+            }
+          },
+          {
+            "in": "query",
+            "name": "district",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/District"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "District"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pollutant",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Pollutant"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pollutant"
+            }
+          },
+          {
+            "in": "query",
+            "name": "path",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Method"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Path"
+            }
+          },
+          {
+            "in": "query",
+            "name": "road",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Road"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Road"
+            }
+          },
+          {
+            "in": "query",
+            "name": "grain",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Grain",
+              "default": "county"
+            }
+          },
+          {
+            "in": "query",
+            "name": "basis",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "published cells",
+                    "printed totals",
+                    "published_factor"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Basis"
+            }
+          },
+          {
+            "in": "header",
+            "name": "inventory-version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-f0-9]{64}\\.[a-f0-9]{64}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Inventory-Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report_Comparison_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Comparisons"
+      }
+    },
+    "/api/v1/inventory/factors": {
+      "get": {
+        "operationId": "factors_api_v1_inventory_factors_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "basin",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Basin"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Basin"
+            }
+          },
+          {
+            "in": "query",
+            "name": "district",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/District"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "District"
+            }
+          },
+          {
+            "in": "query",
+            "name": "road",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Road"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Road"
+            }
+          },
+          {
+            "in": "header",
+            "name": "inventory-version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-f0-9]{64}\\.[a-f0-9]{64}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Inventory-Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report_Factor_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Factors"
+      }
+    },
+    "/api/v1/inventory/metadata": {
+      "get": {
+        "operationId": "metadata_api_v1_inventory_metadata_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "inventory-version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-f0-9]{64}\\.[a-f0-9]{64}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Inventory-Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Metadata"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Metadata"
+      }
+    },
+    "/api/v1/inventory/methodology": {
+      "get": {
+        "operationId": "methodology_api_v1_inventory_methodology_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "inventory-version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-f0-9]{64}\\.[a-f0-9]{64}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Inventory-Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Methodology"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Methodology"
+      }
+    },
+    "/api/v1/inventory/quality": {
+      "get": {
+        "operationId": "quality_api_v1_inventory_quality_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "inventory-version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-f0-9]{64}\\.[a-f0-9]{64}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Inventory-Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report_Finding_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Quality"
+      }
+    },
+    "/api/v1/inventory/regions": {
+      "get": {
+        "operationId": "regions_api_v1_inventory_regions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "basin",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Basin"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Basin"
+            }
+          },
+          {
+            "in": "query",
+            "name": "district",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/District"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "District"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pollutant",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Pollutant"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pollutant"
+            }
+          },
+          {
+            "in": "query",
+            "name": "path",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Method"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Path"
+            }
+          },
+          {
+            "in": "header",
+            "name": "inventory-version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-f0-9]{64}\\.[a-f0-9]{64}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Inventory-Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report_Aggregate_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Regions"
+      }
+    },
+    "/api/v1/inventory/roads": {
+      "get": {
+        "operationId": "roads_api_v1_inventory_roads_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "pollutant",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Pollutant"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pollutant"
+            }
+          },
+          {
+            "in": "query",
+            "name": "path",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Method"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Path"
+            }
+          },
+          {
+            "in": "query",
+            "name": "road",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Road"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Road"
+            }
+          },
+          {
+            "in": "header",
+            "name": "inventory-version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-f0-9]{64}\\.[a-f0-9]{64}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Inventory-Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report_Aggregate_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Roads"
+      }
+    },
+    "/api/v1/inventory/sensitivity": {
+      "get": {
+        "operationId": "sensitivity_api_v1_inventory_sensitivity_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "pollutant",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Pollutant"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pollutant"
+            }
+          },
+          {
+            "in": "query",
+            "name": "path",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Method"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Path"
+            }
+          },
+          {
+            "in": "query",
+            "name": "scenario",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^S0[1-8]_[a-z0-9_]{1,24}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Scenario"
+            }
+          },
+          {
+            "in": "header",
+            "name": "inventory-version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-f0-9]{64}\\.[a-f0-9]{64}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Inventory-Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report_ResponseDelta_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Sensitivity"
+      }
+    },
+    "/api/v1/inventory/sources": {
+      "get": {
+        "operationId": "sources_api_v1_inventory_sources_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "inventory-version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-f0-9]{64}\\.[a-f0-9]{64}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Inventory-Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sources"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Sources"
+      }
+    },
+    "/api/v1/inventory/status": {
+      "get": {
+        "operationId": "status_api_v1_inventory_status_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "inventory-version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-f0-9]{64}\\.[a-f0-9]{64}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Inventory-Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Version"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Disabled"
+                    }
+                  ],
+                  "title": "Response Status Api V1 Inventory Status Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Status"
+      }
+    },
+    "/api/v1/inventory/summary": {
+      "get": {
+        "operationId": "summary_api_v1_inventory_summary_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "pollutant",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Pollutant"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pollutant"
+            }
+          },
+          {
+            "in": "query",
+            "name": "path",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Method"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Path"
+            }
+          },
+          {
+            "in": "header",
+            "name": "inventory-version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-f0-9]{64}\\.[a-f0-9]{64}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Inventory-Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report_Aggregate_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Summary"
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Live"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health"
+      }
+    },
+    "/ready": {
+      "get": {
+        "operationId": "ready_ready_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ready"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unavailable"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Ready"
+      }
+    }
+  }
+}

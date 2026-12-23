@@ -1,6 +1,6 @@
 # Architecture and scope
 
-Today a React single route calls a FastAPI application factory. Only two GETs exist. The process creates a lazy async SQLAlchemy engine during lifespan when a database URL is available and disposes it at shutdown. There is no import-time connection. The browser has no provider or database access.
+Today a React single route calls a FastAPI application factory. The UI uses two probes. Fourteen additional GETs form the [versioned inventory API](api.md). The process creates a lazy async SQLAlchemy engine during lifespan when a database URL is available and disposes it at shutdown. There is no import-time connection. The browser has no provider or database access.
 
 | GET | HTTP | JSON | Meaning |
 |---|---:|---|---|
@@ -24,9 +24,15 @@ Offline acquisition → immutable raw snapshots → validation and normalization
 |---|---|
 | 1 | Foundation and feasibility accepted |
 | 2 | Local ingestion and analytical SQL accepted |
-| 3 | Estimation and scientific QA with documented rounding and exception policy |
-| 4 | Read-only inventory API for approved publications |
+| 3 | Estimation and scientific QA accepted with documented rounding and exception policy |
+| 4 | Read-only inventory analytics implemented for local review, public exposure disabled |
 | 5 | ArcGIS and reporting UI for verified geography |
-| 6 | Validation, recovery rehearsal and separately approved release |
+| 6 | AWS Lightsail and Docker Compose, legacy hosting configuration retirement, validation, recovery rehearsal and separately approved release |
 
-V1 target is January 4, 2027, subject to review. Scope is one county, 2023 and two nested fractions. Planned views are Overview, Area Source Inventory, Methodology, Data Quality, and Reports & Sources. No inventory routes exist. Defer React Router, Recharts, ArcGIS, optional compatible CLU reuse after rights and interface review, and all mobile-source or community pages. A county display needs no PostGIS, orchestration or extra services. No public write, ingestion or administration endpoints are planned here.
+V1 target is January 4, 2027, subject to review. Scope is one county, 2023 and two nested fractions. Planned views are Overview, Area Source Inventory, Methodology, Data Quality, and Reports & Sources. Defer React Router, Recharts, ArcGIS, optional compatible CLU reuse after rights and interface review, and all mobile-source or community pages. A county display needs no PostGIS, orchestration or extra services. No public write, ingestion or administration endpoints are planned here.
+
+## Request boundaries
+
+The regular factory never selects a dataset. A dedicated loopback launcher obtains two explicit pins, runs the existing archive and persisted batch checks in a separate offline process, then hands only the pins and an in-memory snapshot digest to the factory. Preview requires development mode and the generated test target. Only the verification subprocess needs the data group. The HTTP process imports packaged SQL, Pydantic models and the async database stack. The React bundle receives no database settings.
+
+Every selected request starts a repeatable-read, read-only transaction, checks the scoped digest and identity, then executes at most one analytical query. The API pool and disposal lifecycle are shared with the probes. See [SQL catalog](sql-analytics.md) and [security boundaries](api.md#operating-boundaries). The digest detects changes since verification. It conveys no rights or scientific approval. The mobile artifact has an independent storage boundary. No DDL change was required.

@@ -41,3 +41,16 @@ Use the [runbook](../README.md#offline-estimation). Compare the archive, retaine
 - The API gate includes test_estimation.py for hand cases, higher precision powers, units, perturbed decimal context, zero and invalid inputs, invariance, unequal regional factors and every experiment. The positive and negative transfer tests use the receiving and donating margins independently.
 - test_estimation_db.py verifies concurrency, conflicts, rollback, constraints, source corruption rejection, zero denominators, multiple synthetic versions and Q08–Q12 against PostgreSQL. It owns only its artificial datasets. The separate reversal script tests both directions with throwaway data.
 - For any mismatch retain the archive, configuration and database. Investigate version selection, units and input integrity before attributing a residual to display rounding or assumptions. Never tune parameters to force a match.
+
+## Inventory HTTP gates
+
+Run the [local API commands](../README.md#local-inventory-api) after both prior acceptance procedures. The new HTTP gate owns a temporary IPv4 loopback socket. It requests the selected version, checks persisted facts through a separate guarded connection, rebuilds margins at 100 decimal digits, compares Q03–Q06 and Q08–Q12, and checks CSV against JSON. Expected counts are 8 county, 24 road, 32 regional and 64 calculated cell rows, 180 comparisons, 16 factors, 56 responses, 30 findings and 16 paired export records. Run [mobile acceptance](mobile-source-analysis.md) separately when the original is present.
+
+The ordinary API check compares offline OpenAPI generation byte for byte. The [integration suite](../apps/api/tests/test_inventory_api.py) uses randomly isolated synthetic versions, a real PostgreSQL statement timeout and an attempted no-row write. The reversal script repeats the suite in a separate generated project and validates all routes in a locked installation without Pandas. CI needs no provider files. Review advisories with the following commands from the root.
+
+```sh
+mkdir -p .cache
+(cd apps/api && uv export --locked --group data --no-emit-project --format requirements-txt > ../../.cache/ceii04-requirements.txt && uv tool run pip-audit --require-hashes -r ../../.cache/ceii04-requirements.txt)
+(cd apps/web && npm audit --omit=dev && npm audit)
+(cd e2e && npm audit)
+```
