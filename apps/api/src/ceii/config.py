@@ -50,12 +50,18 @@ class Settings(BaseSettings):
     origins: str = ""
     database_url: SecretStr | None = None
 
+    @property
+    def cors_origins(self) -> list[str]:
+        if self.environment == "production" and self.origins == "same-origin":
+            return []
+        return self.origins.split(",")
+
     @model_validator(mode="after")
     def validate_settings(self) -> "Settings":
         prod = self.environment == "production"
         if not self.origins and not prod:
             self.origins = "http://127.0.0.1:5173,http://127.0.0.1:4173"
-        for value in self.origins.split(","):
+        for value in self.cors_origins:
             u = urlsplit(value)
             if (
                 not u.hostname

@@ -1,15 +1,11 @@
+import { apiOrigin } from "./origin";
+
 export type State =
   "pending" | "ready" | "database" | "invalid" | "timeout" | "unreachable";
 
 export async function inspect(signal: AbortSignal): Promise<State> {
-  const base = import.meta.env.VITE_API_BASE_URL;
-  if (
-    !base ||
-    !URL.canParse(base) ||
-    new URL(base).origin !== base ||
-    !/^https?:/.test(base)
-  )
-    return "unreachable";
+  const base = apiOrigin();
+  if (!base) return "unreachable";
   const deadline = AbortSignal.timeout(6000);
   try {
     for (const [path, expected] of [

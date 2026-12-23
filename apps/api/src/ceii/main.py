@@ -81,13 +81,14 @@ def create_app(
                 await engine.dispose()
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=cfg.origins.split(","),
-        allow_methods=["GET"],
-        allow_headers=["Inventory-Version", "Monitoring-Version"],
-        expose_headers=["Content-Disposition"],
-    )
+    if cfg.cors_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=cfg.cors_origins,
+            allow_methods=["GET"],
+            allow_headers=["Inventory-Version", "Monitoring-Version"],
+            expose_headers=["Content-Disposition"],
+        )
 
     @app.get("/health")
     async def health() -> Live:
@@ -108,7 +109,7 @@ def create_app(
 
     install(app, selection)
     app.state.monitoring = air
-    app.state.origins = cfg.origins.split(",")
+    app.state.origins = cfg.cors_origins
     app.include_router(monitoring.router)
     return app
 

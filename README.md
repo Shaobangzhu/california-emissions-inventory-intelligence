@@ -7,6 +7,10 @@ An independent environmental engineering platform for California emissions inven
 
 The study concerns uncontrolled primary PM10 and PM2.5 from entrained paved road dust in Riverside County, California, in 2023. See the [source registry](data/README.md), [architecture and roadmap](docs/architecture.md), [QA checklist](docs/qa.md), [deployment review](docs/deployment.md) and [local evidence](reports/foundation.md).
 
+## Production containers for local review
+
+Follow the [isolated Compose runbook](docs/deployment.md) to build and test Nginx, FastAPI and PostgreSQL 18 on `127.0.0.1:8080`. The production factory keeps both scientific selections disabled. The development setup below uses a separate Compose file and database.
+
 ## Fresh development setup
 
 Use Linux, Git, Node 22 LTS from 22.13 (tested 22.23.4 with npm 10.9.9), uv 0.14.0, Python 3.12.16 via uv, Python 3.11+ for the standalone scripts, Docker Engine with Compose and a Chromium-capable host. First install requires public package access. Start in the checkout root on the reviewed branch. Commands assume a clean shell without inherited database, Compose, Vite or origin overrides. Keep each lock with its own project.
