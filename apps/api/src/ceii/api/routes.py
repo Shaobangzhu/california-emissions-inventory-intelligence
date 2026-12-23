@@ -16,7 +16,7 @@ from starlette.exceptions import HTTPException
 from . import models as m
 from .analytics import Invalid, Snapshot
 from .exports import Export, csv_body, records
-from .selection import FINGERPRINT, Selection
+from .selection import DEMO_FINGERPRINT, FINGERPRINT, Selection
 
 
 class Failure(Exception):
@@ -64,7 +64,10 @@ async def access(
     ):
         raise Invalid
     pin: Selection | None = request.app.state.selection
+    demo = request.app.state.demo in ("inventory", "both")
     if pin is None:
+        if demo:
+            raise Failure(503, "inventory_unavailable")
         yield None
         return
     if not re.fullmatch(
@@ -82,9 +85,12 @@ async def access(
             )
             await db.execute(text("SET LOCAL statement_timeout=2000"))
             await db.execute(text("SET LOCAL search_path=public"))
-            if await db.scalar(FINGERPRINT, pin.params) != pin.fingerprint:
+            if (
+                await db.scalar(DEMO_FINGERPRINT if demo else FINGERPRINT, pin.params)
+                != pin.fingerprint
+            ):
                 raise Failure(503, "inventory_unavailable")
-            yield Snapshot(db, pin)
+            yield Snapshot(db, pin, demo=demo)
     except (SQLAlchemyError, TimeoutError, OSError):
         raise Failure(503, "database_unavailable") from None
 
@@ -199,9 +205,18 @@ async def sources(snapshot: Selected, query: Annotated[m.Empty, Query()]) -> m.S
     )
 
 
-@router.get("/exports/inventory.json")
+async def local_export(snapshot: Selected) -> Snapshot:
+    if snapshot.meta.mode != "local_preview":
+        raise Failure(403, "exports_disabled")
+    return snapshot
+
+
+LocalExport = Annotated[Snapshot, Depends(local_export, scope="function")]
+
+
+@router.get("/exports/inventory.json", responses={403: {"model": m.Error}})
 async def export_json(
-    snapshot: Selected, query: Annotated[m.Roads, Query()], response: Response
+    snapshot: LocalExport, query: Annotated[m.Roads, Query()], response: Response
 ) -> list[Export]:
     response.headers["Content-Disposition"] = 'attachment; filename="ceii-roads.json"'
     return await records(snapshot, query)
@@ -210,10 +225,13 @@ async def export_json(
 @router.get(
     "/exports/inventory.csv",
     response_class=Response,
-    responses={200: {"content": {"text/csv": {"schema": {"type": "string"}}}}},
+    responses={
+        403: {"model": m.Error},
+        200: {"content": {"text/csv": {"schema": {"type": "string"}}}},
+    },
 )
 async def export_csv(
-    snapshot: Selected, query: Annotated[m.Roads, Query()]
+    snapshot: LocalExport, query: Annotated[m.Roads, Query()]
 ) -> Response:
     return Response(
         csv_body(await records(snapshot, query)),

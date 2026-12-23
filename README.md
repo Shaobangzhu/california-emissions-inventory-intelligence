@@ -9,7 +9,7 @@ The study concerns uncontrolled primary PM10 and PM2.5 from entrained paved road
 
 ## Production containers for local review
 
-Follow the [isolated Compose runbook](docs/deployment.md) to build and test Nginx, FastAPI and PostgreSQL 18 on `127.0.0.1:8080`. The production factory keeps both scientific selections disabled. The development setup below uses a separate Compose file and database.
+Follow the [isolated Compose runbook](docs/deployment.md) to build and test Nginx, FastAPI and PostgreSQL 18 on `127.0.0.1:8080`. Production keeps both selections disabled by default. The optional [private research demo](docs/deployment.md#private-research-demo) uses a pinned offline package, an isolated read-only inventory and a mounted station snapshot. The development setup below uses a separate Compose file and database.
 
 ## Fresh development setup
 
@@ -116,7 +116,7 @@ Only estimation load writes calculation facts. For a read-only review omit both 
 
 ## Local inventory API
 
-The standard application keeps inventory disabled in every environment. Use the [preview runbook](docs/api.md#local-preview) only after verifying ownership, the archive and the retained candidate above. The database and data group are required for local preflight. From the root with the preceding `id` and `runid` values, run the independent HTTP gate first. It owns its temporary loopback port. The final command starts the interactive preview.
+The standard application keeps inventory disabled unless explicitly selected. Use the [preview runbook](docs/api.md#local-preview) only after verifying ownership, the archive and the retained candidate above. The database and data group are required for local preflight. From the root with the preceding `id` and `runid` values, run the independent HTTP gate first. It owns its temporary loopback port. The final command starts the interactive preview.
 
 ```sh
 (cd apps/api && uv run --locked --group data python ../../research/api_acceptance.py --dataset "$id" --run "$runid")

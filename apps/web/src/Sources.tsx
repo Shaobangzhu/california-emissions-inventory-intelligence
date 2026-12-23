@@ -248,7 +248,14 @@ export function Sources() {
       </div>
       {d && dust.data ? (
         <>
-          <Downloads reader={dust.data.reader} fail={dust.fail} />
+          {d.mode === "private_demo" ? (
+            <p>
+              Downloads are disabled for this private research demo.
+              Redistribution has not been authorized.
+            </p>
+          ) : (
+            <Downloads reader={dust.data.reader} fail={dust.fail} />
+          )}
           <details>
             <summary>Inventory version, method and limitations</summary>
             <p>

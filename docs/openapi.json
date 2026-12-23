@@ -142,8 +142,11 @@
         "additionalProperties": false,
         "properties": {
           "mode": {
-            "const": "local_preview",
             "default": "local_preview",
+            "enum": [
+              "local_preview",
+              "private_demo"
+            ],
             "title": "Mode",
             "type": "string"
           },
@@ -370,6 +373,7 @@
               "invalid_request",
               "version_conflict",
               "inventory_disabled",
+              "exports_disabled",
               "inventory_unavailable",
               "database_unavailable",
               "method_not_allowed",
@@ -793,8 +797,11 @@
             "type": "array"
           },
           "mode": {
-            "const": "local_preview",
             "default": "local_preview",
+            "enum": [
+              "local_preview",
+              "private_demo"
+            ],
             "title": "Mode",
             "type": "string"
           },
@@ -928,8 +935,11 @@
             "type": "array"
           },
           "mode": {
-            "const": "local_preview",
             "default": "local_preview",
+            "enum": [
+              "local_preview",
+              "private_demo"
+            ],
             "title": "Mode",
             "type": "string"
           },
@@ -1003,6 +1013,7 @@
               "invalid_request",
               "version_conflict",
               "monitoring_disabled",
+              "monitoring_unavailable",
               "internal_error"
             ],
             "title": "Error",
@@ -1094,8 +1105,11 @@
             "type": "array"
           },
           "mode": {
-            "const": "local_preview",
             "default": "local_preview",
+            "enum": [
+              "local_preview",
+              "private_demo"
+            ],
             "title": "Mode",
             "type": "string"
           },
@@ -1210,8 +1224,11 @@
             "type": "array"
           },
           "mode": {
-            "const": "local_preview",
             "default": "local_preview",
+            "enum": [
+              "local_preview",
+              "private_demo"
+            ],
             "title": "Mode",
             "type": "string"
           },
@@ -1326,8 +1343,11 @@
             "type": "array"
           },
           "mode": {
-            "const": "local_preview",
             "default": "local_preview",
+            "enum": [
+              "local_preview",
+              "private_demo"
+            ],
             "title": "Mode",
             "type": "string"
           },
@@ -1442,8 +1462,11 @@
             "type": "array"
           },
           "mode": {
-            "const": "local_preview",
             "default": "local_preview",
+            "enum": [
+              "local_preview",
+              "private_demo"
+            ],
             "title": "Mode",
             "type": "string"
           },
@@ -1558,8 +1581,11 @@
             "type": "array"
           },
           "mode": {
-            "const": "local_preview",
             "default": "local_preview",
+            "enum": [
+              "local_preview",
+              "private_demo"
+            ],
             "title": "Mode",
             "type": "string"
           },
@@ -1897,8 +1923,11 @@
             "type": "string"
           },
           "mode": {
-            "const": "local_preview",
             "default": "local_preview",
+            "enum": [
+              "local_preview",
+              "private_demo"
+            ],
             "title": "Mode",
             "type": "string"
           },
@@ -2079,8 +2108,11 @@
             "type": "string"
           },
           "mode": {
-            "const": "local_preview",
             "default": "local_preview",
+            "enum": [
+              "local_preview",
+              "private_demo"
+            ],
             "title": "Mode",
             "type": "string"
           },
@@ -2167,8 +2199,11 @@
             "type": "string"
           },
           "mode": {
-            "const": "local_preview",
             "default": "local_preview",
+            "enum": [
+              "local_preview",
+              "private_demo"
+            ],
             "title": "Mode",
             "type": "string"
           },
@@ -2283,6 +2318,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
           },
           "409": {
             "content": {
@@ -2412,6 +2457,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
           },
           "409": {
             "content": {

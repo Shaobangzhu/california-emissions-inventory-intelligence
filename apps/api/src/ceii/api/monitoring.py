@@ -71,7 +71,7 @@ class Projection(Frozen):
 
 class AirVersion(Frozen):
     version: Digest
-    mode: Literal["local_preview"] = "local_preview"
+    mode: Literal["local_preview", "private_demo"] = "local_preview"
     publication_authorized: Literal[False] = False
 
 
@@ -88,7 +88,11 @@ class Stations(Projection, AirVersion):
 
 class MonitoringError(BaseModel):
     error: Literal[
-        "invalid_request", "version_conflict", "monitoring_disabled", "internal_error"
+        "invalid_request",
+        "version_conflict",
+        "monitoring_disabled",
+        "monitoring_unavailable",
+        "internal_error",
     ]
 
 
@@ -105,7 +109,12 @@ def access(
 ) -> Stations | None:
     response.headers["Cache-Control"] = "no-store"
     selected: Stations | None = request.app.state.monitoring
+    if selected is None and request.app.state.demo in ("monitoring", "both"):
+        raise Failure(503, "monitoring_unavailable")
     h = request.headers
+    origins = request.app.state.origins
+    if selected and selected.mode == "private_demo":
+        origins = [f"http://{h.get('host', '')}"]
     if (
         request.query_params
         or len(h.getlist("monitoring-version")) > 1
@@ -117,7 +126,7 @@ def access(
                 or not re.fullmatch(
                     r"(?:localhost|127[.]0[.]0[.]1)(?::[0-9]{1,5})?", h["host"]
                 )
-                or any(o not in request.app.state.origins for o in h.getlist("origin"))
+                or any(o not in origins for o in h.getlist("origin"))
             )
         )
     ):
@@ -132,7 +141,7 @@ Air = Annotated[Stations | None, Depends(access)]
 
 @router.get("/status")
 async def monitoring_status(data: Air) -> AirVersion | Disabled:
-    return AirVersion(version=data.version) if data else Disabled()
+    return AirVersion(version=data.version, mode=data.mode) if data else Disabled()
 
 
 @router.get("/stations")

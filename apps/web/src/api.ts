@@ -13,6 +13,8 @@ const errors: Record<string, string> = {
   inventory_unavailable: "The inventory snapshot could not be verified.",
   inventory_disabled: "Inventory preview is disabled.",
   monitoring_disabled: "Monitoring preview is disabled.",
+  monitoring_unavailable: "The monitoring snapshot could not be verified.",
+  exports_disabled: "Downloads are unavailable in this research demo.",
   invalid_request: "The service rejected the request.",
   not_found: "The endpoint is missing.",
   method_not_allowed: "This request is unsupported.",
@@ -22,6 +24,8 @@ function checkIdentity(body: unknown, id: Id) {
     !body ||
     typeof body !== "object" ||
     !("version" in body) ||
+    !("mode" in body) ||
+    body.mode !== id.mode ||
     body.version !== id.version ||
     ("dataset" in id &&
       (!("dataset" in body) ||
@@ -177,6 +181,7 @@ export async function download(
   filters: Filters,
   signal: AbortSignal,
 ) {
+  ensure(reader.id.mode === "local_preview");
   const filename = "ceii-roads." + format;
   const res = await request(
     "inventory",

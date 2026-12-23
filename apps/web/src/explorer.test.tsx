@@ -206,3 +206,16 @@ it("coalesces duplicate reads and discards a late generation", async () => {
   const results = await Promise.allSettled(reads);
   expect(results.map((x) => x.status)).toEqual(["rejected", "rejected"]);
 });
+
+it("accepts private research data and rejects mode changes and downloads", async () => {
+  const id = { ...pin, mode: "private_demo" as const };
+  const signal = new AbortController().signal;
+  const reader = new Reader("monitoring", id, signal);
+  fetchMock.mockResolvedValueOnce(Response.json({ ...sample, ...id }));
+  expect((await reader.get("stations", stations)).mode).toBe("private_demo");
+  fetchMock.mockResolvedValueOnce(Response.json(sample));
+  await expect(reader.get("stations", stations)).rejects.toThrow(Conflict);
+  await expect(download(reader, "csv", {}, signal)).rejects.toThrow();
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  expect(stations.safeParse({ ...sample, mode: "public" }).success).toBe(false);
+});

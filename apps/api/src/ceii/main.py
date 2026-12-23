@@ -12,9 +12,10 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
+from . import demo
 from .api import monitoring
 from .api.routes import install
-from .api.selection import Selection
+from .api.selection import DEMO_IDENTITY, Selection
 from .config import Settings, database_url, test_target
 
 Probe = Callable[[], Awaitable[bool]]
@@ -46,6 +47,23 @@ def get_probe(request: Request) -> Probe:
     return lambda: probe_db(request.app.state.engine)
 
 
+async def select_demo(app: FastAPI, cfg: Settings, engine: AsyncEngine) -> None:
+    # Failed selections stay unavailable. Probes remain independent.
+    app.state.selection = app.state.monitoring = None
+    try:
+        package = demo.manifest(demo.MOUNT, cfg.ceii_demo_sha256)
+        async with asyncio.timeout(DEADLINE), engine.begin() as db:
+            await db.execute(text("SET LOCAL statement_timeout=2000"))
+            if not await db.scalar(text("SELECT " + DEMO_IDENTITY)):
+                raise ValueError("Unexpected runtime identity")
+        if cfg.ceii_demo in ("inventory", "both"):
+            app.state.selection = package.selection
+        if cfg.ceii_demo in ("monitoring", "both"):
+            app.state.monitoring = demo.stations(demo.MOUNT, package)
+    except (OSError, ValueError, SQLAlchemyError, TimeoutError):
+        log.warning('{"event":"demo_selection_failed"}')
+
+
 def create_app(
     settings: Settings | None = None,
     *,
@@ -55,7 +73,8 @@ def create_app(
     cfg = settings or Settings()
 
     if (selection or air) and (
-        cfg.environment != "development"
+        (air is not None and air.mode != "local_preview")
+        or cfg.environment != "development"
         or not cfg.database_url
         or database_url(cfg.database_url.get_secret_value()) != test_target()
     ):
@@ -75,6 +94,8 @@ def create_app(
             )
         app.state.engine = engine
         try:
+            if cfg.ceii_demo != "off" and engine is not None:
+                await select_demo(app, cfg, engine)
             yield
         finally:
             if engine is not None:
@@ -107,6 +128,7 @@ def create_app(
         log.warning('{"event":"readiness_failed","status":503}')
         return JSONResponse(status_code=503, content=Unavailable().model_dump())
 
+    app.state.demo = cfg.ceii_demo
     install(app, selection)
     app.state.monitoring = air
     app.state.origins = cfg.cors_origins

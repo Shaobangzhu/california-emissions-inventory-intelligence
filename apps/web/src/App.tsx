@@ -57,7 +57,7 @@ function Explorer() {
               </NavLink>
             ))}
           </nav>
-          <span className="stamp">Research preview</span>
+          <span className="stamp">Research demo</span>
         </div>
       </header>
       <main className="shell" ref={main} id="main" tabIndex={-1}>

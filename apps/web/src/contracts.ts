@@ -8,7 +8,7 @@ const decimal = z
 const positive = decimal.refine((x) => Number(x) >= 0);
 const text = z.string().min(1).max(1024);
 const mode = {
-  mode: z.literal("local_preview"),
+  mode: z.enum(["local_preview", "private_demo"]),
   publication_authorized: z.literal(false),
 };
 export const disabled = z.strictObject({
@@ -185,6 +185,7 @@ export const summary = report(aggregate, 4),
 export const comparisons = (count: number) => report(comparison, count);
 export const exported = z.strictObject({
   ...shared,
+  mode: z.literal("local_preview"),
   source: z.literal("CARB Section 7.9 Tables 10–11"),
   grain: z.literal("road"),
   road,

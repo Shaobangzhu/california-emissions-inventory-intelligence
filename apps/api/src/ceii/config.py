@@ -46,6 +46,8 @@ def test_target() -> URL:
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(hide_input_in_errors=True, env_file=".env")
+    ceii_demo: Literal["off", "inventory", "monitoring", "both"] = "off"
+    ceii_demo_sha256: str = ""
     environment: Literal["development", "production"] = "development"
     origins: str = ""
     database_url: SecretStr | None = None
@@ -89,6 +91,23 @@ class Settings(BaseSettings):
                 )
             ):
                 raise ValueError("Invalid browser origin")
+        if self.ceii_demo != "off":
+            if (
+                not prod
+                or self.origins != "same-origin"
+                or not self.database_url
+                or not re.fullmatch("[a-f0-9]{64}", self.ceii_demo_sha256)
+                or any(os.getenv(k) for k in ("PGSERVICE", "PGHOSTADDR", "PGOPTIONS"))
+            ):
+                raise ValueError("Expected pinned production demo configuration")
+            url = database_url(self.database_url.get_secret_value())
+            if (url.host, url.port, url.database, url.username) != (
+                "db",
+                5432,
+                "ceii_prod",
+                "ceii_api",
+            ) or url.query:
+                raise ValueError("Unexpected demo database configuration")
         if self.database_url:
             url = database_url(self.database_url.get_secret_value())
             if prod and (
