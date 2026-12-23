@@ -2,6 +2,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Service } from "./Service";
+import { select } from "./api";
+import { inspect } from "./client";
 
 const fetchMock = vi.fn<typeof fetch>();
 const reply = (status: string, code = 200) =>
@@ -15,6 +17,45 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
+});
+
+it.each(["same-origin", "http://127.0.0.1:8000", "https://study.example.org"])(
+  "uses %s for both probes and scientific clients",
+  async (setting) => {
+    vi.stubEnv("VITE_API_BASE_URL", setting);
+    const base = setting === "same-origin" ? window.location.origin : setting;
+    const signal = new AbortController().signal;
+    fetchMock
+      .mockResolvedValueOnce(reply("live"))
+      .mockResolvedValueOnce(reply("ready"));
+    expect(await inspect(signal)).toBe("ready");
+    for (const kind of ["inventory", "monitoring"] as const) {
+      fetchMock.mockResolvedValueOnce(
+        Response.json({ mode: "disabled", publication_authorized: false }),
+      );
+      expect(await select(kind, signal)).toBeNull();
+    }
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      base + "/health",
+      base + "/ready",
+      base + "/api/v1/inventory/status",
+      base + "/api/v1/monitoring/status",
+    ]);
+  },
+);
+
+it.each([
+  "",
+  "/",
+  "same-origin/",
+  "https://example.org/path",
+  "ftp://example.org",
+])("rejects an invalid API setting %s before fetching", async (setting) => {
+  vi.stubEnv("VITE_API_BASE_URL", setting);
+  const signal = new AbortController().signal;
+  expect(await inspect(signal)).toBe("unreachable");
+  await expect(select("inventory", signal)).rejects.toThrow();
+  expect(fetchMock).not.toHaveBeenCalled();
 });
 
 it("announces the pending check, failure and keyboard retry", async () => {

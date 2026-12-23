@@ -33,6 +33,7 @@ def test_render_url(scheme: str) -> None:
     [
         "",
         "*",
+        "same-origin,https://study.example.org",
         "http://example.org",
         "https://good.com/path",
         "https://user@site.com",
@@ -44,6 +45,19 @@ def test_render_url(scheme: str) -> None:
 def test_production(origin: str) -> None:
     with pytest.raises(ValidationError):
         Settings(environment="production", origins=origin, database_url=None)
+
+
+def test_same_origin_production() -> None:
+    cfg = Settings(environment="production", origins="same-origin", database_url=None)
+    with TestClient(main.create_app(cfg)) as client:
+        assert client.get("/health").json() == {"status": "live"}
+        headers = {"Origin": "https://study.example.org"}
+        response = client.get("/api/v1/monitoring/status", headers=headers)
+        assert "access-control-allow-origin" not in response.headers
+        headers["Access-Control-Request-Method"] = "GET"
+        assert client.options("/ready", headers=headers).status_code == 405
+    with pytest.raises(ValidationError):
+        Settings(environment="development", origins="same-origin", database_url=None)
 
 
 def test_bad_database() -> None:
@@ -139,11 +153,12 @@ def test_production_cors_and_no_database() -> None:
     "raw",
     ["postgresql://a:b@localhost/test", "postgresql://a:b@host/test?sslmode=disable"],
 )
-def test_prod_unsafe(raw: str) -> None:
+@pytest.mark.parametrize("origins", ["https://study.example.org", "same-origin"])
+def test_prod_unsafe(raw: str, origins: str) -> None:
     with pytest.raises(ValidationError):
         Settings(
             environment="production",
-            origins="https://study.example.org",
+            origins=origins,
             database_url=SecretStr(raw),
         )
 

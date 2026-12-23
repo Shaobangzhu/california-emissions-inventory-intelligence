@@ -1,5 +1,6 @@
 import { z } from "zod";
 import * as c from "./contracts";
+import { apiOrigin } from "./origin";
 export type Kind = "inventory" | "monitoring";
 type Id = z.infer<typeof c.dustId> | z.infer<typeof c.airId>;
 type Filters = Record<string, string>;
@@ -37,13 +38,8 @@ export async function request(
   filters: Filters = {},
   id?: Id,
 ) {
-  const base = import.meta.env.VITE_API_BASE_URL;
-  ensure(
-    base &&
-      URL.canParse(base) &&
-      new URL(base).origin === base &&
-      /^https?:/.test(base),
-  );
+  const base = apiOrigin();
+  ensure(base);
   const url = new URL(
     "/api/v1/" + (name.startsWith("exports/") ? name : kind + "/" + name),
     base,

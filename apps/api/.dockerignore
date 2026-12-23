@@ -1,0 +1,5 @@
+**
+!pyproject.toml
+!uv.lock
+!src/ceii/**/*.py
+!src/ceii/**/*.sql

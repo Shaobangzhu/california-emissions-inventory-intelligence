@@ -1,0 +1,54 @@
+name: ceii-prod
+
+x-logging: &logging
+  driver: local
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  web:
+    build: ./apps/web
+    restart: unless-stopped
+    logging: *logging
+    ports:
+      - "${CEII_WEB_BIND:-127.0.0.1:8080}:80"
+
+  api:
+    build: ./apps/api
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ENVIRONMENT: production
+      ORIGINS: same-origin
+      DATABASE_URL: postgresql+psycopg://ceii_api:${CEII_API_PASSWORD:?Set CEII_API_PASSWORD}@db:5432/ceii_prod
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
+  db:
+    image: postgres:18-bookworm
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_DB: ceii_prod
+      POSTGRES_USER: ceii_owner
+      POSTGRES_PASSWORD: ${CEII_OWNER_PASSWORD:?Set CEII_OWNER_PASSWORD}
+      CEII_API_PASSWORD: ${CEII_API_PASSWORD:?Set CEII_API_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./scripts/init-prod.sh:/docker-entrypoint-initdb.d/10-prod.sh:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "ceii_owner", "-d", "ceii_prod"]
+      interval: 5s
+      timeout: 3s
+      retries: 18
+
+volumes:
+  pgdata:
