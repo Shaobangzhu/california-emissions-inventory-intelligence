@@ -21,7 +21,7 @@ Explicit launcher selection enables local research preview. Bad pins or failed o
 
 ## GET catalog
 
-Use /api/v1/inventory/ before the short names. JSON objects carry metadata plus a rows array where indicated. Counts are hard bounds from the verified contract before filtering. There is no pagination or user sorting. Without a path filter, all applicable series are returned. Selecting a path restricts rows to that CEII calculation. A reference stays attached to its comparison.
+See [monitoring reads](#monitoring-reads) for the independent station surface. Use /api/v1/inventory/ before the short inventory names. JSON objects carry metadata plus a rows array where indicated. Counts are hard bounds from the verified contract before filtering. There is no pagination or user sorting. Without a path filter, all applicable series are returned. Selecting a path restricts rows to that CEII calculation. A reference stays attached to its comparison.
 
 | GET | Query keys | Result and maximum |
 |---|---|---|
@@ -66,7 +66,7 @@ curl -fsS -H "Inventory-Version: $version" "$inv/sensitivity?scenario=S07_plus"
 curl -i "$inv/summary?pollutant=NOx"
 ```
 
-The version is the dataset digest, a dot and the run digest. The header is optional for individual requests. It never selects a version. Check response IDs as well. Never merge responses with unequal IDs. Discard outstanding results on change and start again at status.
+The version is the dataset digest, a dot and the run digest. The inventory API accepts requests without the header. The explorer always sends it after inventory status, including on exports. It never selects a version. Check response IDs as well. Never merge responses with unequal IDs. Discard outstanding results on change and start again at status.
 
 | Status | Body or action |
 |---|---|
@@ -81,7 +81,7 @@ Errors use the same single error field except for the established readiness body
 
 ## Operating boundaries
 
-The selected request uses the shared two-connection pool, one second checkout and two second connect limits, two seconds per statement and a five second async deadline. Responses use no-store. Preview checks all scoped rows after the guarded preflight. No request reads provider files, runs Docker or submits calculations. Development uses the existing test owner inside read-only transactions. Local host and origin controls provide no user authentication.
+Each selected inventory data request uses the shared two-connection pool, one second checkout and two second connect limits, two seconds per statement and a five second async deadline. Responses use no-store. Preview checks all scoped rows after the guarded preflight. No request reads provider files, runs Docker or submits calculations. Development uses the existing test owner inside read-only transactions. Local host and origin controls provide no user authentication.
 
 A future publication needs an independently approved immutable release manifest, reviewed redistribution scope per field and explicit production selection. Extend the server selection mode and database identity policy only after approval. Preserve the version handshake and response grains. Use a separate non-owner role with CONNECT, schema USAGE and SELECT on the approved projections for the twelve relations in [selection.py](../apps/api/src/ceii/api/selection.py) and the revision marker. Restrict access to release rows. Deny creation, temporary objects, DDL, mutations and administrative privileges. Set default transactions read-only and a trusted search path. Review TLS, secret management, exact HTTPS origins, request limits, backups and restoration in Prompt 06.
 
@@ -89,10 +89,27 @@ A future publication needs an independently approved immutable release manifest,
 
 | View | Data and behavior |
 |---|---|
-| Overview | Check status independently of probes, then metadata and summary. Display one activity value and separate pollutant panels with explicit basis |
-| Area Source Inventory | Use roads, regions, cells, comparisons and factors. Show server ranks, share gaps, signed residuals and units. Use sensitivity for the list of allowed path and variant pairs |
-| Methodology | Show methodology, source edition, formula dimensions and sensitivity caveats |
-| Data Quality | Present quality by scope with follow-up and the MD residuals. Keep the external Table 13 example separate |
-| Reports & Sources | Show sources and rights. Fetch version-checked attachments only for authorized local review |
+| Overview | Check monitoring status and stations independently of probes. The separate road bridge checks inventory status, metadata, summary and roads |
+| Road dust | Use roads, regions, cells, comparisons and factors. Show server ranks, share gaps, signed residuals and units. |
+| How it works | Show the published PM10 example, methodology and precomputed engineering-equation sensitivity pairs |
+| Data checks | Present quality by scope with follow-up and the MD residuals. Keep the external Table 13 example separate |
+| Sources | Show sources and rights. Fetch version-checked attachments only for authorized local review |
 
-Retain exact decimal strings for details and export. Convert only for chart rendering. Distinguish null, zero and unavailable states. A map may join text county GEOID 06065 after independent geometry, vintage, projection and rights review. Basin and district form analytical keys without verified polygons. No neighborhood allocation is supported. Keep mobile UI absent pending a separate approved data contract.
+Retain exact decimal strings for details and export. Convert only for chart rendering. Distinguish null, zero and unavailable states. The local locator uses the verified monitoring boundary for text GEOID 06065. See the [explorer guide](explorer.md) for scales and coverage. Basin and district form analytical keys without verified polygons. No neighborhood allocation is supported. Keep mobile-source analysis absent pending a separate approved data contract.
+
+## Monitoring reads
+
+Normal startup disables both selections. The two-identifier command selects only inventory. Add `--monitoring "$air"` for [combined preview](../README.md#reopen-the-verified-explorer) or use only that option for observations. The same local development and generated test-target guard applies. An absent or changed requested artifact stops startup. Once selected, monitoring is independent of inventory queries and readiness.
+
+| GET | Contract |
+|---|---|
+| `/api/v1/monitoring/status` | Disabled or local_preview with independent lowercase 64-hex version and publication_authorized false |
+| `/api/v1/monitoring/stations` | Send the exact status version as Monitoring-Version. Six sites, historical scope, units, methods, qualifications, source, rights and up to 512 county-ring positions |
+
+No query parameters. Missing station preconditions, malformed or repeated pins, inventory headers, unknown parameters and nonlocal selected requests return 422. A different well-formed version returns 409. Disabled stations return 503 monitoring_disabled. GETs are no-store. CORS allows the two version headers at existing configured browser origins and exposes Content-Disposition for controlled attachments. Neither header selects a snapshot. Monitoring has no dataset or run. See the [generated contract](openapi.json) and [source procedure](../data/README.md#monitoring-archive).
+
+```sh
+monitor=http://127.0.0.1:8000/api/v1/monitoring
+air=$(curl -fsS "$monitor/status" | python3 -c 'import json,sys; print(json.load(sys.stdin)["version"])')
+curl -fsS -H "Monitoring-Version: $air" "$monitor/stations" | python3 -c 'import json,sys; print(len(json.load(sys.stdin)["sites"]))'
+```

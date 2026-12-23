@@ -3,7 +3,7 @@ An independent environmental engineering platform for California emissions inven
 
 ## Current scope
 
-**California Emissions Inventory Intelligence (CEII)** is independent research with no agency affiliation or endorsement. The platform above is the project direction. The service-status page still uses two independent probes. The [read-only API](docs/api.md) adds a guarded local preview of PostgreSQL analytics. See the [feasibility review](research/scientific-data-feasibility.md) for the source decisions. No inventory has been published. Database readiness says nothing about scientific validity.
+**California Emissions Inventory Intelligence (CEII)** is independent research with no agency affiliation or endorsement. The [five-view explorer](docs/explorer.md) separates historical station measurements from modeled emissions. Its footer retains both probes. The [read-only API](docs/api.md) can independently select a monitoring snapshot and PostgreSQL inventory analytics for private review. See the [feasibility review](research/scientific-data-feasibility.md) for the source decisions. No inventory has been published. Database readiness says nothing about scientific validity.
 
 The study concerns uncontrolled primary PM10 and PM2.5 from entrained paved road dust in Riverside County, California, in 2023. See the [source registry](data/README.md), [architecture and roadmap](docs/architecture.md), [QA checklist](docs/qa.md), [deployment review](docs/deployment.md) and [local evidence](reports/foundation.md).
 
@@ -40,10 +40,11 @@ The generator creates four ignored files with mode 0600 and refuses existing fil
 
 ```sh
 sh scripts/api-check.sh
-sh scripts/web-check.sh
+(cd apps/api && uv run --locked python -m ceii.contract) | cmp - docs/openapi.json
+VITE_ARCGIS_API_KEY='' sh scripts/web-check.sh
 python3 research/worksheet.py --manifest
 python3 -m unittest discover -s research
-(cd e2e && npm run test:e2e)
+(cd e2e && VITE_ARCGIS_API_KEY='' npm run test:e2e)
 ```
 
 The API check installs the locked data group, runs lint, format and strict mypy, checks the single Alembic head, upgrades ceii_test, checks revision and drift, then runs pytest with real PostgreSQL and synthetic inputs. Playwright starts and closes a test API and a fresh production build preview, refuses to reuse occupied ports and leaves the database running. See [scientific reproduction](data/README.md) for the separate real-file gate. The manifest-only command works without provider files.
@@ -121,14 +122,40 @@ python3 research/mobile_acceptance.py
 
 Mobile acceptance separately requires the original registered export. It stores an ignored, versioned local aggregation. There is no mobile HTTP surface. See [analytics](docs/inventory-analytics.md), [exports](docs/data-export.md), [mobile findings](docs/mobile-source-analysis.md), [Prompt 05 integration](docs/api.md#prompt-05-integration) and the [milestone evidence](reports/inventory-analytics-api.md). Stop the preview with Ctrl+C before starting another service on the same port.
 
+## Reopen the verified explorer
+
+For a fresh source-only checkout follow [Fresh development setup](#fresh-development-setup), run the checks, then use [Run interactively](#run-interactively). Both scientific selections will be disabled. For a new research installation also complete the offline inventory and estimation sections above and the [monitoring acquisition procedure](data/README.md#monitoring-archive).
+
+For this retained installation, start at the repository root. Use the project-local uv exports above where needed. Confirm the printed ownership directory equals this checkout and the port matches the generated loopback target. Expect ceii_test for both database and role. Stop on any mismatch. Never regenerate credentials.
+
+```sh
+docker compose config --quiet
+docker inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' ceii01-db-1
+docker compose up -d --wait --wait-timeout 90 db
+docker compose port db 5432
+docker compose exec -T db psql -U ceii_test -d ceii_test -Atc 'SELECT current_database(),current_user'
+id=bc71193522fc83b96055aa70585879119c3d6cc0a2161b43cc1a70ad0c13d11a
+runid=2cdd11ba32e19e8ca7c37364cbda5c415d5d842997d586d112cc8c73c3bec01c
+air=$(.tools/review/bin/python research/monitoring.py verify) &&
+(cd apps/api && uv run --locked --group data python -m ceii.preview --dataset "$id" --run "$runid" --monitoring "$air")
+```
+
+In a second root terminal use the retained keyless build or rebuild as below. Forward ports 8000 and 4173 privately with VS Code Remote SSH. Open http://127.0.0.1:4173/ on the client. For optional developer basemap access see [ArcGIS setup](docs/explorer.md#optional-arcgis). Never forward PostgreSQL.
+
+```sh
+(cd apps/web && VITE_ARCGIS_API_KEY='' npm run build && npm run preview -- --host 127.0.0.1 --port 4173)
+```
+
+Use the [walkthrough and verification record](reports/explorer.md). Stop both terminal processes with Ctrl+C and stop only a database started for this session.
+
 ### Run interactively
 
-Use separate terminals from the root. Start the API, then choose dev or built preview.
+Use separate terminals from the root. Start the API, then choose dev or built preview. These commands force keyless operation. For a privately authorized basemap follow the [developer procedure](docs/explorer.md#optional-arcgis).
 
 ```sh
 (cd apps/api && uv run --locked uvicorn ceii.main:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log)
-(cd apps/web && npm run dev -- --host 127.0.0.1 --port 5173)
-(cd apps/web && npm run build && npm run preview -- --host 127.0.0.1 --port 4173)
+(cd apps/web && VITE_ARCGIS_API_KEY='' npm run dev -- --host 127.0.0.1 --port 5173)
+(cd apps/web && VITE_ARCGIS_API_KEY='' npm run build && npm run preview -- --host 127.0.0.1 --port 4173)
 ```
 
 Open http://127.0.0.1:5173 or http://127.0.0.1:4173 and inspect http://127.0.0.1:8000/health and http://127.0.0.1:8000/ready. With VS Code Remote SSH forward 8000 and the chosen UI port privately. No DB forwarding is required. If using localhost, add `ORIGINS=http://localhost:5173,http://localhost:4173,http://127.0.0.1:5173,http://127.0.0.1:4173` to the API file and use `VITE_API_BASE_URL=http://localhost:8000` in the web file. Restart API and rebuild. Match browser-visible host and ports exactly.

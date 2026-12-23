@@ -1,0 +1,83 @@
+[
+  {
+    "file": "33033.html",
+    "canonical": "https://ww3.arb.ca.gov/carbapps/qaweb/iframe_site2.php?s_arb_code=33033",
+    "final": "https://ww3.arb.ca.gov/carbapps/qaweb/iframe_site2.php?s_arb_code=33033",
+    "retrieved": "2026-12-23T05:13:01.208472+00:00",
+    "sha256": "ad672bc577462fa6517b704263a5f38674b7405d83e635e862b7c52c7305c86d",
+    "bytes": 7509,
+    "use": "CARB QA site information, identity and dates"
+  },
+  {
+    "file": "33137.html",
+    "canonical": "https://ww3.arb.ca.gov/carbapps/qaweb/iframe_site2.php?s_arb_code=33137",
+    "final": "https://ww3.arb.ca.gov/carbapps/qaweb/iframe_site2.php?s_arb_code=33137",
+    "retrieved": "2026-12-23T05:13:03.281704+00:00",
+    "sha256": "f3391ef5a291f10a64a3dda4e39ff0b09d8a8786a3ef8ab152b8921729a1364a",
+    "bytes": 9586,
+    "use": "CARB QA site information, identity and dates"
+  },
+  {
+    "file": "33144.html",
+    "canonical": "https://ww3.arb.ca.gov/carbapps/qaweb/iframe_site2.php?s_arb_code=33144",
+    "final": "https://ww3.arb.ca.gov/carbapps/qaweb/iframe_site2.php?s_arb_code=33144",
+    "retrieved": "2026-12-23T05:13:02.587565+00:00",
+    "sha256": "38c428d58fdbb9849ec3c308867fd424f53645cfc78c065b40368b130cb52a88",
+    "bytes": 10202,
+    "use": "CARB QA site information, identity and dates"
+  },
+  {
+    "file": "33165.html",
+    "canonical": "https://ww3.arb.ca.gov/carbapps/qaweb/iframe_site2.php?s_arb_code=33165",
+    "final": "https://ww3.arb.ca.gov/carbapps/qaweb/iframe_site2.php?s_arb_code=33165",
+    "retrieved": "2026-12-23T05:13:02.230472+00:00",
+    "sha256": "494940c7598e19a69eebc250431aa2d77e13d07b080855e9408e3d71d569a37b",
+    "bytes": 8825,
+    "use": "CARB QA site information, identity and dates"
+  },
+  {
+    "file": "annual.zip",
+    "canonical": "https://aqs.epa.gov/aqsweb/airdata/annual_conc_by_monitor_2023.zip",
+    "final": "https://aqs.epa.gov/aqsweb/airdata/annual_conc_by_monitor_2023.zip",
+    "retrieved": "2026-12-23T05:13:00.878212+00:00",
+    "sha256": "5e118442dd01791c08880cb5836d9b5b13d461b7230fe39f2cb2718c4d2ecc96",
+    "bytes": 4347093,
+    "use": "EPA AirData annual by monitor 2023, parameter codes 81102 and 88101, point coordinates and datum only"
+  },
+  {
+    "file": "banning-airport.pdf",
+    "canonical": "https://www.aqmd.gov/docs/default-source/clean-air-plans/air-quality-monitoring-network-plan/aaqmnp-banning-airport.pdf",
+    "final": "https://www.aqmd.gov/docs/default-source/clean-air-plans/air-quality-monitoring-network-plan/aaqmnp-banning-airport.pdf",
+    "retrieved": "2026-12-23T05:13:03.666116+00:00",
+    "sha256": "7bf644e4c259df470d75f021d00c6b388bdbb1d84ce6eca1b40f8d3b460e897e",
+    "bytes": 3712986,
+    "use": "South Coast AQMD monitoring network plan, detailed site information p. 3"
+  },
+  {
+    "file": "lakeelsinore.pdf",
+    "canonical": "https://www.aqmd.gov/docs/default-source/clean-air-plans/air-quality-monitoring-network-plan/aaqmnp-lakeelsinore.pdf",
+    "final": "https://www.aqmd.gov/docs/default-source/clean-air-plans/air-quality-monitoring-network-plan/aaqmnp-lakeelsinore.pdf",
+    "retrieved": "2026-12-23T05:13:04.175666+00:00",
+    "sha256": "154acf717e9427063810a2c3f8b365477af7f6fc8b917a45f1ee9e24f460fbdc",
+    "bytes": 4573471,
+    "use": "South Coast AQMD monitoring network plan, detailed site information p. 3"
+  },
+  {
+    "file": "sites.zip",
+    "canonical": "https://aqs.epa.gov/aqsweb/airdata/aqs_sites.zip",
+    "final": "https://aqs.epa.gov/aqsweb/airdata/aqs_sites.zip",
+    "retrieved": "2026-12-23T05:13:00.878593+00:00",
+    "sha256": "56b322f6a3d5368d055bce53d0988275c0b27fbcced3d57a6ce8f2e2b539e15a",
+    "bytes": 1018314,
+    "use": "EPA AQS sites June 2026, name, identity and operating dates"
+  },
+  {
+    "file": "table.pdf",
+    "canonical": "https://www.aqmd.gov/docs/default-source/air-quality/historical-data-by-year/2023-air-quality-data-tables.pdf",
+    "final": "https://www.aqmd.gov/docs/default-source/air-quality/historical-data-by-year/2023-air-quality-data-tables.pdf",
+    "retrieved": "2026-12-23T05:13:00.877779+00:00",
+    "sha256": "d0ee5c5cc0e403ccfb294b27cd94f70e482d37ad2dfe0fb6a9f710aa362c1998",
+    "bytes": 685294,
+    "use": "South Coast AQMD 2023 Air Quality p. 2, Riverside, PM10 and PM2.5, notes g and i"
+  }
+]

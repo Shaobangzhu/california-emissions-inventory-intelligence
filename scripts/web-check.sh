@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+export VITE_ARCGIS_API_KEY=""
 cd apps/web
 npm ci
 npm run lint

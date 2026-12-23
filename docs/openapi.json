@@ -138,6 +138,31 @@
         "title": "Aggregate",
         "type": "object"
       },
+      "AirVersion": {
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "const": "local_preview",
+            "default": "local_preview",
+            "title": "Mode",
+            "type": "string"
+          },
+          "publication_authorized": {
+            "const": false,
+            "default": false,
+            "title": "Publication Authorized",
+            "type": "boolean"
+          },
+          "version": {
+            "$ref": "#/components/schemas/Digest"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "AirVersion",
+        "type": "object"
+      },
       "Basin": {
         "enum": [
           "MD",
@@ -154,6 +179,21 @@
           "engineering_equation"
         ],
         "type": "string"
+      },
+      "Blank": {
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "const": "unreported",
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "title": "Blank",
+        "type": "object"
       },
       "Comparison": {
         "properties": {
@@ -293,6 +333,10 @@
         ],
         "title": "Comparison",
         "type": "object"
+      },
+      "Digest": {
+        "pattern": "^[0-9a-f]{64}$",
+        "type": "string"
       },
       "Disabled": {
         "properties": {
@@ -952,6 +996,25 @@
         "title": "Methodology",
         "type": "object"
       },
+      "MonitoringError": {
+        "properties": {
+          "error": {
+            "enum": [
+              "invalid_request",
+              "version_conflict",
+              "monitoring_disabled",
+              "internal_error"
+            ],
+            "title": "Error",
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "title": "MonitoringError",
+        "type": "object"
+      },
       "Pollutant": {
         "enum": [
           "PM10",
@@ -1551,6 +1614,36 @@
         "title": "Report[ResponseDelta]",
         "type": "object"
       },
+      "Reported": {
+        "additionalProperties": false,
+        "properties": {
+          "days": {
+            "maximum": 365.0,
+            "minimum": 1.0,
+            "title": "Days",
+            "type": "integer"
+          },
+          "mean": {
+            "$ref": "#/components/schemas/Token"
+          },
+          "peak": {
+            "$ref": "#/components/schemas/Token"
+          },
+          "state": {
+            "const": "reported",
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "days",
+          "mean",
+          "peak"
+        ],
+        "title": "Reported",
+        "type": "object"
+      },
       "ResponseDelta": {
         "properties": {
           "absolute": {
@@ -1872,6 +1965,188 @@
         ],
         "title": "Sources",
         "type": "object"
+      },
+      "Station": {
+        "additionalProperties": false,
+        "properties": {
+          "aqs": {
+            "pattern": "^06065\\d{4}$",
+            "title": "Aqs",
+            "type": "string"
+          },
+          "area": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Area",
+            "type": "string"
+          },
+          "datum": {
+            "enum": [
+              "WGS84",
+              "NAD83"
+            ],
+            "title": "Datum",
+            "type": "string"
+          },
+          "lat": {
+            "pattern": "^3[34]\\.\\d{1,8}$",
+            "title": "Lat",
+            "type": "string"
+          },
+          "lon": {
+            "pattern": "^-11[4-7]\\.\\d{1,8}$",
+            "title": "Lon",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "pm10": {
+            "$ref": "#/components/schemas/Reported"
+          },
+          "pm25": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Reported"
+              },
+              {
+                "$ref": "#/components/schemas/Blank"
+              }
+            ],
+            "title": "Pm25"
+          },
+          "record": {
+            "pattern": "^(\\d{5}\\.html|[a-z-]{1,32}\\.pdf)$",
+            "title": "Record",
+            "type": "string"
+          }
+        },
+        "required": [
+          "aqs",
+          "name",
+          "area",
+          "record",
+          "lat",
+          "lon",
+          "datum",
+          "pm10",
+          "pm25"
+        ],
+        "title": "Station",
+        "type": "object"
+      },
+      "Stations": {
+        "additionalProperties": false,
+        "properties": {
+          "boundary": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            "maxItems": 512,
+            "minItems": 4,
+            "title": "Boundary",
+            "type": "array"
+          },
+          "county_sha256": {
+            "$ref": "#/components/schemas/Digest"
+          },
+          "geography": {
+            "default": "EPA AirData 2023 monitor coordinates · US Census Bureau TIGER/Line 2023 county, generalized NAD83",
+            "title": "Geography",
+            "type": "string"
+          },
+          "geoid": {
+            "const": "06065",
+            "title": "Geoid",
+            "type": "string"
+          },
+          "method": {
+            "default": "Annual arithmetic mean and maximum 24-hour average. Days of data vary by site and particle size.",
+            "title": "Method",
+            "type": "string"
+          },
+          "mode": {
+            "const": "local_preview",
+            "default": "local_preview",
+            "title": "Mode",
+            "type": "string"
+          },
+          "publication_authorized": {
+            "const": false,
+            "default": false,
+            "title": "Publication Authorized",
+            "type": "boolean"
+          },
+          "qualifications": {
+            "default": "Note g combines reference and equivalent methods and excludes qualifying high-wind events. Note i uses reference measurements with supplemental data for gaps in Metropolitan Riverside and excludes qualifying fireworks events.",
+            "title": "Qualifications",
+            "type": "string"
+          },
+          "registry": {
+            "$ref": "#/components/schemas/Digest"
+          },
+          "rights": {
+            "default": "Private research review only. Redistribution unresolved.",
+            "title": "Rights",
+            "type": "string"
+          },
+          "sites": {
+            "items": {
+              "$ref": "#/components/schemas/Station"
+            },
+            "maxItems": 6,
+            "minItems": 6,
+            "title": "Sites",
+            "type": "array"
+          },
+          "source": {
+            "default": "South Coast AQMD · 2023 Air Quality, page 2, Riverside rows",
+            "title": "Source",
+            "type": "string"
+          },
+          "unit": {
+            "const": "µg/m³",
+            "title": "Unit",
+            "type": "string"
+          },
+          "version": {
+            "$ref": "#/components/schemas/Digest"
+          },
+          "year": {
+            "const": 2023,
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "geoid",
+          "year",
+          "unit",
+          "registry",
+          "county_sha256",
+          "boundary",
+          "sites"
+        ],
+        "title": "Stations",
+        "type": "object"
+      },
+      "Token": {
+        "pattern": "^\\d{1,4}(\\.\\d{1,2})?$",
+        "type": "string"
       },
       "Unavailable": {
         "properties": {
@@ -3554,6 +3829,166 @@
           }
         },
         "summary": "Summary"
+      }
+    },
+    "/api/v1/monitoring/stations": {
+      "get": {
+        "operationId": "stations_api_v1_monitoring_stations_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "monitoring-version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Digest"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Monitoring-Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stations"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitoringError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitoringError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitoringError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitoringError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Stations"
+      }
+    },
+    "/api/v1/monitoring/status": {
+      "get": {
+        "operationId": "monitoring_status_api_v1_monitoring_status_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "monitoring-version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Digest"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Monitoring-Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/AirVersion"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Disabled"
+                    }
+                  ],
+                  "title": "Response Monitoring Status Api V1 Monitoring Status Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitoringError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitoringError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitoringError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitoringError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Monitoring Status"
       }
     },
     "/health": {

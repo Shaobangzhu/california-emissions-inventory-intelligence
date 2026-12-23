@@ -17,7 +17,7 @@ export default defineConfig({
     },
     {
       cwd: "../apps/web",
-      env: { VITE_API_BASE_URL: api },
+      env: { VITE_API_BASE_URL: api, VITE_ARCGIS_API_KEY: "" },
       command:
         "npm run build && npm run preview -- --host 127.0.0.1 --port 4173",
       url: baseURL,

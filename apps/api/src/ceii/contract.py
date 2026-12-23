@@ -25,6 +25,8 @@ INVENTORY = (
 EXPECTED = {
     "/health",
     "/ready",
+    "/api/v1/monitoring/status",
+    "/api/v1/monitoring/stations",
     "/api/v1/exports/inventory.csv",
     "/api/v1/exports/inventory.json",
     *("/api/v1/inventory/" + name for name in INVENTORY),

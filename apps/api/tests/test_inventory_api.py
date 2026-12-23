@@ -73,7 +73,9 @@ def test_surface() -> None:
             if url.startswith("/api/") and not url.endswith("/status"):
                 r = c.get(url)
                 assert r.status_code == 503 and r.json() == {
-                    "error": "inventory_disabled"
+                    "error": "monitoring_disabled"
+                    if "/monitoring/" in url
+                    else "inventory_disabled"
                 }
             assert c.post(url).status_code == 405
         for url in ["/docs", "/openapi.json", "/api/v1/mobile/summary"]:
@@ -108,6 +110,10 @@ def test_routes(pins: list[Selection]) -> None:
         )
         for url in sorted(EXPECTED):
             r = c.get(url)
+            if "/monitoring/" in url:
+                assert r.status_code == (200 if url.endswith("status") else 503)
+                assert pin.run not in r.text
+                continue
             assert r.status_code == 200, url
             assert r.content == c.get(url).content
             if not url.startswith("/api/"):
