@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Bridge } from "./Inventory";
 import { airLoad, useData } from "./data";
 import { Bar, fmt, Go, Pending, pm, Switch, Title, useSize } from "./ui";
-import { MapPanel } from "./MapPanel";
+import { MapPanel, type Surface } from "./MapPanel";
 import { rank, palette, type MarkerSite } from "./ranking";
 import type { Air } from "./contracts";
 
@@ -41,15 +41,40 @@ export function Monitoring({
   const alternate = rank(data.sites, size, metric === "peak" ? "mean" : "peak");
   const first = reported[0]!;
   const [choice, choose] = useState(first.site.aqs);
-  const [explore, setExplore] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [surface, show] = useState<Surface>("locator");
+  const previous2D = useRef<"locator" | "map">("locator");
+  const [failed, setFailed] = useState<Surface>();
+  const [haze, setHaze] = useState(true);
+  const [expanded, expand] = useState(false);
+  const expandButton = useRef<HTMLButtonElement>(null);
+  const [focus, setFocus] = useState<{ id: string }>();
+  function selectStation(id: string) {
+    choose(id);
+    if (surface === "scene") setFocus({ id });
+  }
+  function open(next: Surface) {
+    if (surface !== "scene") previous2D.current = surface;
+    setFailed(undefined);
+    show(next);
+  }
+  useEffect(() => {
+    if (!expanded) return;
+    function close(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        expand(false);
+        expandButton.current?.focus({ preventScroll: true });
+      }
+    }
+    window.addEventListener("keydown", close, true);
+    return () => window.removeEventListener("keydown", close, true);
+  }, [expanded]);
   const selected = points.find((x) => x.site.aqs === choice)!;
   const previousSize = size === "PM10" ? "PM2.5" : "PM10";
   const [lastSize, setLastSize] = useState(size);
   const [announcement, announce] = useState("");
   if (lastSize !== size) {
     setLastSize(size);
-    if (!selected.token) {
+    if (selected.token === null) {
       choose(first.site.aqs);
       announce(
         "No " +
@@ -93,15 +118,25 @@ export function Monitoring({
         Across {reported.length} sites in this table,{" "}
         {peak ? "daily peaks" : "annual averages"}{" "}
         {hi === lo
-          ? "were " + hi
+          ? "were " + first.token
           : "ranged from " + fmt(lo, digits) + " to " + fmt(hi, digits)}{" "}
         µg/m³.{" "}
         {peak ? "Peak dates can differ." : "Readings include all sources."}
       </Title>
-      <div className="sheet">
+      <div
+        className={"sheet monitoring" + (expanded ? " expanded" : "")}
+        onBlur={(event) => {
+          if (
+            expanded &&
+            event.relatedTarget &&
+            !event.currentTarget.contains(event.relatedTarget)
+          )
+            expandButton.current?.focus({ preventScroll: true });
+        }}
+      >
         <div className="toolbar between">
-          <Switch />
           <div className="controls">
+            <Switch />
             <select
               aria-label="Measurement"
               value={metric}
@@ -114,38 +149,86 @@ export function Monitoring({
               <option value="mean">Annual average</option>
               <option value="peak">Highest day</option>
             </select>
+          </div>
+          <div className="controls mapOptions">
             <button
-              className="link"
-              onClick={() => {
-                setFailed(false);
-                setExplore(!explore);
-              }}
+              className="hazeToggle"
+              aria-pressed={haze}
+              onClick={() => setHaze(!haze)}
             >
-              {explore
-                ? "Return to locator"
-                : failed
-                  ? "Retry ArcGIS"
-                  : "Explore in ArcGIS ↗"}
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path d="M3 8h10a3 3 0 1 0-3-3M2 12h17a3 3 0 1 0-3-3M5 16h9a3 3 0 1 1-3 3" />
+              </svg>
+              Station haze
+              <span aria-hidden="true" />
             </button>
+            <ModeSwitch
+              scene={surface === "scene"}
+              change={(scene) => open(scene ? "scene" : previous2D.current)}
+            />
           </div>
         </div>
         <div className="geo">
           <section className="atlas" aria-label="Station map">
+            <div className="mapActions">
+              <button
+                className="link"
+                onClick={() =>
+                  open(surface !== "locator" ? "locator" : (failed ?? "map"))
+                }
+              >
+                {surface !== "locator"
+                  ? "Return to locator"
+                  : failed
+                    ? "Retry ArcGIS"
+                    : "Explore in ArcGIS ↗"}
+              </button>
+              <button
+                ref={expandButton}
+                aria-label={expanded ? "Close expanded map" : "Expand map"}
+                aria-expanded={expanded}
+                onClick={() => expand(!expanded)}
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    d={
+                      expanded
+                        ? "M5 5l14 14M19 5 5 19"
+                        : "M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"
+                    }
+                  />
+                </svg>
+              </button>
+            </div>
             <MapPanel
               points={points}
               selected={choice}
-              choose={choose}
+              choose={selectStation}
+              focus={focus}
               boundary={data.boundary}
-              explore={explore}
+              surface={surface}
+              haze={haze}
               fail={() => {
-                setExplore(false);
-                setFailed(true);
+                show("locator");
+                setFailed(surface);
               }}
             />
             <div className="legend between">
               <span>
                 {fmt(lo, digits)}{" "}
-                {hi !== lo && (
+                {hi === lo ? (
+                  <i style={{ background: first.color }} />
+                ) : (
                   <>
                     <i
                       style={{
@@ -163,10 +246,24 @@ export function Monitoring({
                 {missing.length > 0 && " · ○ Unreported"}
               </span>
               <span>South Coast AQMD</span>
+              <span className="hazeNote">
+                Haze compares station readings. No pollution spread is modeled.
+              </span>
+              {surface === "scene" && (
+                <span>
+                  Terrain vertically exaggerated 6× for visualization.
+                </span>
+              )}
             </div>
             {failed && (
               <p className="notice" role="alert">
-                ArcGIS is unavailable. The local locator remains available.
+                ArcGIS {failed === "scene" ? "3D" : "2D"} is unavailable. The
+                local locator remains available.{" "}
+                {failed === "scene" && (
+                  <button className="link" onClick={() => open("map")}>
+                    Explore in ArcGIS ↗
+                  </button>
+                )}
               </p>
             )}
           </section>
@@ -181,7 +278,7 @@ export function Monitoring({
                 <button
                   className="rank"
                   key={x.site.aqs}
-                  onClick={() => choose(x.site.aqs)}
+                  onClick={() => selectStation(x.site.aqs)}
                   aria-pressed={choice === x.site.aqs}
                 >
                   <span className="between">
@@ -198,7 +295,7 @@ export function Monitoring({
                     <button
                       className="missing"
                       key={x.site.aqs}
-                      onClick={() => choose(x.site.aqs)}
+                      onClick={() => selectStation(x.site.aqs)}
                       aria-pressed={choice === x.site.aqs}
                     >
                       {x.site.name}
@@ -273,5 +370,72 @@ export function Monitoring({
         </p>
       </details>
     </>
+  );
+}
+
+// Remember discovery across route changes within this document only.
+let discovery: "new" | "seen" | "used" = "new";
+
+function ModeSwitch({
+  scene,
+  change,
+}: {
+  scene: boolean;
+  change: (scene: boolean) => void;
+}) {
+  const button = useRef<HTMLButtonElement>(null);
+  const [cue, setCue] = useState<typeof discovery | "pulse">(discovery);
+  useEffect(() => {
+    if (cue !== "new" || !window.IntersectionObserver) return;
+    let active = true;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (
+          !active ||
+          discovery !== "new" ||
+          !entries.some((e) => e.intersectionRatio >= 0.85)
+        )
+          return;
+        observer.disconnect();
+        discovery = "seen";
+        if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+          setCue("pulse");
+        else setCue("seen");
+      },
+      { threshold: 0.85 },
+    );
+    observer.observe(button.current!);
+    return () => {
+      active = false;
+      observer.disconnect();
+    };
+  }, [cue]);
+  return (
+    <div className="tabs dimensions" role="group" aria-label="Map dimension">
+      <button aria-pressed={!scene} onClick={() => scene && change(false)}>
+        2D
+      </button>
+      <button
+        ref={button}
+        className={
+          cue === "used" ? "" : cue === "pulse" ? "gold pulse" : "gold"
+        }
+        aria-pressed={scene}
+        onAnimationEnd={(e) => {
+          if (e.animationName === "goldenPulse" && discovery === "seen")
+            setCue("seen");
+        }}
+        onClick={() => {
+          discovery = "used";
+          setCue("used");
+          if (!scene) change(true);
+        }}
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m2 19 7-14 5 9 3-5 5 10ZM6 11l3 1 2-3" />
+        </svg>
+        3D
+      </button>
+    </div>
   );
 }

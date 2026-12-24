@@ -52,7 +52,9 @@ curl -fsS http://127.0.0.1:18081/snapshot.json | sha256sum
 
 Expect one web container on 127.0.0.1:18081 and the same digest. The [standalone project](../compose.public.yaml) mounts one file read-only, checks the serving copy before every Nginx start and has no backend or private network attachment. The public target runs `npm run build -- --mode public` with Vite env files disabled and the key overridden to empty. Default builds keep the private client. Only the five routes, static assets, license notices, snapshot and optional runtime JSON are served.
 
-The browser suite requires the keyless preview. It checks 1440 and 375 px, hard refreshes, selection, keyboard operation, fallback, blocked paths and malformed data. Real SDK tests intercept the style service locally, including a denial and an empty test basemap. Screenshots stay in ignored `.cache/public-review/`. The ordinary [checks](../README.md#run-checks-before-starting-interactive-servers) use synthetic fixtures and a separate disposable generated database.
+The browser suite requires the keyless preview. It checks 1440 and 375 px, hard refreshes, selection, keyboard operation, fallback, blocked paths and malformed data. The SDK tests intercept the style and elevation services locally with dummy credentials, an empty basemap and synthetic tiles above and below sea level. They check the single 6× ground layer, displayed samples, station alignment, interaction and attribution. A 1920 × 950 expanded scene adds a synthetic ridge to check Banning visibility, natural occlusion and recovery. Screenshots stay in ignored `.cache/public-review/`. The ordinary [checks](../README.md#run-checks-before-starting-interactive-servers) use synthetic fixtures and a separate disposable generated database.
+
+**Live terrain still requires owner review.** Use the approved local `ceii-074.sh` preview with the approved snapshot. After terrain settles, confirm six stations on opening, expansion, resize and **Reset extent** on desktop and mobile for both pollutants and statistics. Check Banning (PM10 annual 21.8 µg/m³, 58 days, PM2.5 unreported), separate western haze, teal contrast, Topographic Base labels and relief across San Jacinto to Mecca. Rotate, tilt, zoom and pan, then check list focus, **Reset north**, attribution and the 3D-only note “Terrain vertically exaggerated 6× for visualization.” Synthetic tiles cannot establish live visibility or visual quality.
 
 From a Mac, keep this private tunnel open in its own terminal.
 
@@ -60,7 +62,7 @@ From a Mac, keep this private tunnel open in its own terminal.
 ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:18081:127.0.0.1:18081 clu-msi-dev
 ```
 
-Open [Overview](http://127.0.0.1:18081/), select Banning (58 days), then [fine peaks](http://127.0.0.1:18081/?pm=fine&metric=peak) (three reported). Explore in ArcGIS should offer retry with the locator intact. Refresh each route. Check Local travel and PM10 mass shares, the separate equation scenario baseline, opposite regional differences and source qualifications. Close the tunnel with Ctrl+C. On the MSI use the same shell to stop or restart only this preview.
+Open [Overview](http://127.0.0.1:18081/), select Banning (58 days), then [fine peaks](http://127.0.0.1:18081/?pm=fine&metric=peak) (three reported). The initial 3D cue and station haze need no key. On this keyless port both **3D** and **Explore in ArcGIS** should offer retry with the locator and selection intact. Refresh each route. Check Local travel and PM10 mass shares, the separate equation scenario baseline, opposite regional differences and source qualifications. Close the tunnel with Ctrl+C. On the MSI use the same shell to stop or restart only this preview.
 
 ```sh
 public_review stop web

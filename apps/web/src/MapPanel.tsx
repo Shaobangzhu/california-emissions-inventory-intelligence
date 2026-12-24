@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import type { Point } from "./ranking";
+import { StationMarks, type Frame } from "./StationMarks";
+export type Surface = "locator" | "map" | "scene";
 type Props = {
   points: Point[];
   boundary: number[][];
   choose: (id: string) => void;
   selected: string;
-  explore: boolean;
+  surface: Surface;
+  haze: boolean;
+  focus?: { id: string };
   fail: () => void;
 };
 type Session = Awaited<ReturnType<typeof import("./arc").mount>>;
@@ -41,15 +45,26 @@ async function basemapKey(signal: AbortSignal) {
 }
 
 export function MapPanel(props: Props) {
-  return props.explore ? <Arc {...props} /> : <Locator {...props} />;
+  return props.surface === "locator" ? (
+    <Locator {...props} />
+  ) : (
+    <Arc key={props.surface} {...props} />
+  );
 }
 function Arc(props: Props) {
   const host = useRef<HTMLDivElement>(null);
   const [session, setSession] = useState<Session>();
+  const [frame, project] = useState<Frame>();
   const current = useRef(props);
+  const focused = useRef(props.focus);
   useEffect(() => {
     current.current = props;
-    session?.update(props.points, props.selected);
+    if (!session) return;
+    session.update(props.points, props.selected);
+    if (props.focus && props.focus !== focused.current) {
+      focused.current = props.focus;
+      if (props.focus.id === props.selected) session.focus(props.selected);
+    }
   }, [props, session]);
   useEffect(() => {
     const controller = new AbortController();
@@ -70,10 +85,16 @@ function Arc(props: Props) {
         const live = await sdk.mount(
           host.current!,
           current.current.points,
-          (id) => current.current.choose(id),
+          (id) => {
+            if (!signal.aborted) current.current.choose(id);
+          },
           signal,
           fail,
           key,
+          current.current.surface === "scene",
+          (frame) => {
+            if (!signal.aborted) project(frame);
+          },
         );
         clearTimeout(timer);
         if (!signal.aborted) setSession(live);
@@ -87,8 +108,15 @@ function Arc(props: Props) {
   return (
     <div className="canvas">
       <div ref={host} className="arcHost" />
+      {session && frame && (
+        <svg className="overlay" role="group" aria-label="Monitoring stations">
+          <StationMarks {...props} frame={frame} />
+        </svg>
+      )}
       {!session ? (
-        <div className="notice">Opening ArcGIS…</div>
+        <div className="notice" role="status">
+          Opening ArcGIS…
+        </div>
       ) : (
         <div className="tools arcTools">
           <button aria-label="Zoom out" onClick={() => session.zoom(-1)}>
@@ -98,6 +126,11 @@ function Arc(props: Props) {
             +
           </button>
           <button onClick={session.reset}>Reset extent</button>
+          {props.surface === "scene" && (
+            <button aria-label="Reset north" onClick={session.north}>
+              ↑ N
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -105,7 +138,8 @@ function Arc(props: Props) {
 }
 const clamp = (x: number, min: number, max: number) =>
   Math.min(max, Math.max(min, x));
-function Locator({ points, selected, choose, boundary }: Props) {
+function Locator(props: Props) {
+  const { points, selected, boundary } = props;
   const host = useRef<HTMLDivElement>(null);
   const [[w, h], resize] = useState([800, 420] as [number, number]);
   const [full, toggle] = useState(false);
@@ -139,48 +173,11 @@ function Locator({ points, selected, choose, boundary }: Props) {
   const x = (lon: number) =>
     w / 2 + dx + (lon - (left + right) / 2) * ratio * k;
   const y = (lat: number) => h * 0.46 + dy - (lat - (high + low) / 2) * k;
-  const pins = points
-    .map((p) => ({ ...p, x: x(+p.site.lon), y: y(+p.site.lat) }))
-    .sort((a, b) => a.x - b.x);
-  const labels: { x: number; y: number; width: number }[] = [];
-  function badge(pin: (typeof pins)[number], i: number) {
-    const text = (compact ? "" : pin.site.name + " ") + (pin.token ?? "—");
-    const width = compact ? 55 : text.length * 7 + 28;
-    const east = i % 2 === 1;
-    const down = pin.y > h * 0.46;
-    let best = Infinity,
-      bx = 0,
-      by = 0;
-    for (let cy = 23; cy < h - 48; cy += 6) {
-      for (let cx = width / 2 + 7; cx <= w - width / 2 - 6; cx += 5) {
-        const overlap = labels.some(
-          (l) =>
-            Math.abs(cx - l.x) < (width + l.width) / 2 + 5 &&
-            Math.abs(cy - l.y) < 35,
-        );
-        const covers = pins.some(
-          (p) => Math.abs(cx - p.x) < width / 2 + 10 && Math.abs(cy - p.y) < 28,
-        );
-        const cost =
-          (overlap ? 1e6 : 0) +
-          (covers ? 1e5 : 0) +
-          Math.hypot(
-            cx - pin.x - (east ? 1 : -1) * width * 0.29,
-            cy - pin.y - (down ? 1 : -1) * h * 0.17,
-          );
-        if (cost < best) {
-          best = cost;
-          bx = cx;
-          by = cy;
-        }
-      }
-    }
-    labels.push({ x: bx, y: by, width });
-    return { ...pin, bx, by, text, width };
-  }
-  const visible = pins
-    .filter((p) => p.x >= 0 && p.x <= w && p.y >= 0 && p.y <= h)
-    .map(badge);
+  const pins = points.map(({ site }) => ({
+    aqs: site.aqs,
+    x: x(+site.lon),
+    y: y(+site.lat),
+  }));
   function move(x: number, y: number) {
     pan([
       clamp(x, (-w * (zoom - 1)) / 2, (w * (zoom - 1)) / 2),
@@ -188,7 +185,7 @@ function Locator({ points, selected, choose, boundary }: Props) {
     ]);
   }
   function change(next: number, id = selected) {
-    const p = pins.find((p) => p.site.aqs === id)!;
+    const p = pins.find((p) => p.aqs === id)!;
     scale(next);
     pan([
       (-(p.x - dx - w / 2) / zoom) * (next - 1),
@@ -223,10 +220,10 @@ function Locator({ points, selected, choose, boundary }: Props) {
           strokeWidth="1.6"
           points={boundary.map((p) => x(p[0]!) + "," + y(p[1]!)).join(" ")}
         />
-        <text x={w - 24} y="24" textAnchor="middle">
+        <text x={w - 70} y="23" textAnchor="middle">
           N
         </text>
-        <path d={"M" + (w - 24) + " 29l-6 14 6-3 6 3Z"} fill="#456e63" />
+        <path d={"M" + (w - 70) + " 27l-6 14 6-3 6 3Z"} fill="#456e63" />
         {!compact && zoom === 1 && (
           <text
             x={w * 0.42}
@@ -237,80 +234,7 @@ function Locator({ points, selected, choose, boundary }: Props) {
             RIVERSIDE COUNTY
           </text>
         )}
-        {visible.map((p) => (
-          <line
-            key={p.site.aqs}
-            x1={p.x}
-            y1={p.y}
-            x2={p.bx}
-            y2={p.by}
-            stroke={p.color}
-            strokeWidth={1.3}
-          />
-        ))}
-        {visible.map((p) => {
-          const active = p.site.aqs === selected;
-          return (
-            <g
-              key={p.site.aqs}
-              data-pin=""
-              role="button"
-              tabIndex={0}
-              aria-label={p.site.name + ", " + (p.token ?? "unreported")}
-              aria-pressed={active}
-              onClick={() => choose(p.site.aqs)}
-              onKeyDown={(e) => {
-                if (["Enter", " "].includes(e.key)) {
-                  e.preventDefault();
-                  choose(p.site.aqs);
-                }
-              }}
-            >
-              {active && (
-                <circle
-                  cx={p.x}
-                  cy={p.y}
-                  r={compact ? 10 : 16}
-                  fill="none"
-                  stroke="#076453"
-                  strokeWidth="2.5"
-                />
-              )}
-              <circle
-                cx={p.x}
-                cy={p.y}
-                r={compact ? 5 : 9}
-                fill={p.token === null ? "white" : p.color}
-                stroke={p.token === null ? p.color : "white"}
-                strokeWidth="2"
-              />
-              <rect
-                className="badge"
-                x={p.bx - p.width / 2}
-                y={p.by - 15}
-                rx="7"
-                width={p.width}
-                height="30"
-                fill={active ? "#143832" : "white"}
-              />
-              <circle
-                cx={p.bx - p.width / 2 + 10}
-                cy={p.by}
-                r="4"
-                fill={p.token === null ? "none" : p.color}
-                stroke={active ? "white" : p.color}
-              />
-              <text
-                x={p.bx + 6}
-                y={p.by + 4.5}
-                textAnchor="middle"
-                fill={active ? "white" : "#143832"}
-              >
-                {p.text}
-              </text>
-            </g>
-          );
-        })}
+        <StationMarks {...props} frame={{ w, h, positions: pins }} />
       </svg>
       <div
         className="tools"
