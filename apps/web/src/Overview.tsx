@@ -4,7 +4,7 @@ import { Bridge } from "./Inventory";
 import { airLoad, useData } from "./data";
 import { Bar, fmt, Go, Pending, pm, Switch, Title, useSize } from "./ui";
 import { MapPanel } from "./MapPanel";
-import { rank, palette } from "./ranking";
+import { rank, palette, type MarkerSite } from "./ranking";
 import type { Air } from "./contracts";
 
 export function Overview() {
@@ -27,7 +27,13 @@ export function Overview() {
     </>
   );
 }
-function Monitoring({ data }: { data: Air }) {
+export function Monitoring({
+  data,
+}: {
+  data: Pick<Air, "boundary" | "method" | "qualifications"> & {
+    sites: MarkerSite[];
+  };
+}) {
   const size = useSize();
   const [params, setParams] = useSearchParams();
   const metric = params.get("metric") === "peak" ? "peak" : "mean";
@@ -81,8 +87,6 @@ function Monitoring({ data }: { data: Air }) {
         pm(size) +
         (peak ? " day." : " average.");
   const period = peak ? "Highest 24-hour average" : "Annual average";
-  const key = import.meta.env.VITE_ARCGIS_API_KEY?.trim();
-  const available = !!key && !key.startsWith("YOUR_");
   return (
     <>
       <Title topic="Air monitoring" head={title}>
@@ -132,7 +136,7 @@ function Monitoring({ data }: { data: Air }) {
               selected={choice}
               choose={choose}
               boundary={data.boundary}
-              explore={explore && available}
+              explore={explore}
               fail={() => {
                 setExplore(false);
                 setFailed(true);
@@ -160,12 +164,9 @@ function Monitoring({ data }: { data: Air }) {
               </span>
               <span>South Coast AQMD</span>
             </div>
-            {(failed || (explore && !available)) && (
+            {failed && (
               <p className="notice" role="alert">
-                {failed
-                  ? "ArcGIS unavailable."
-                  : "No development key configured."}{" "}
-                The local locator remains available.
+                ArcGIS is unavailable. The local locator remains available.
               </p>
             )}
           </section>

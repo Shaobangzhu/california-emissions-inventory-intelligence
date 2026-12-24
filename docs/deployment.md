@@ -1,5 +1,7 @@
 # Production containers
 
+For the public portfolio site use the [standalone static review](public-demo.md). The private stacks below retain their original access limits and must stay off the public origin.
+
 [compose.prod.yaml](../compose.prod.yaml) stands alone. Only `web` publishes a port. Nginx serves the compiled React routes and proxies the original host, path, query and version headers for the probes and API to `api:8000`. Docker DNS refreshes the upstream after replacement. One non-root Uvicorn worker uses the standard factory and a two-connection pool to `db:5432` on the default project network.
 
 The web build uses `VITE_API_BASE_URL=same-origin` and an empty ArcGIS key. Both clients resolve the browser origin at page load. With `ENVIRONMENT=production` and `ORIGINS=same-origin`, FastAPI omits CORS middleware. Explicit production origin lists still require HTTPS. Development keeps its separate URL and loopback origins.
@@ -119,7 +121,7 @@ Use `demo stop` and `demo start --wait --wait-timeout 120` to pause and resume. 
 
 On 2026-12-23 the source gates used the retained PostgreSQL 18 test database. A fresh Compose volume hosted a separate real PostgreSQL 18.7 target. Identical replay, rollback on incomplete data, runtime write rejection, independent selections, disabled exports and version conflicts were checked. The HTTP gate matched the retained SQL facts and archived projection after stop/start and container replacement. Chromium exercised all five views through Nginx at 1440 and 390 pixels. These checks establish local engineering readiness only.
 
-## Future Lightsail only
+## Earlier private Lightsail proposal
 
 After owner approval for private transfer, use `/opt/ceii/app` for the tracked app build inputs, both production and demo Compose files and `scripts/{init-prod,demo-db}.sh`. Keep `/opt/ceii/backups` private for separate backups. Transfer only the verified private package to `data/demo/` through an approved secure channel. Never commit it or include it in a build context. Leave development credentials, review environments, raw files, other extracts, screenshots and notes on the development host. Generate fresh host-only passwords in a 0600 `.env.production` and use the independently recorded manifest pin. Preserve mount permissions. Follow Local review and the one-time provisioning instructions with that file and a fresh project. Build sequentially and watch RAM, swap and disk during the ArcGIS build. Local checks do not prove capacity on a 2 GB instance.
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import {
   BrowserRouter,
   Link,
@@ -8,6 +8,7 @@ import {
   useLocation,
 } from "react-router";
 import logo from "./ceii-logo.svg";
+import { Public } from "./Public";
 import { Service } from "./Service";
 import { Overview } from "./Overview";
 import { Dust, Method, Checks } from "./Inventory";
@@ -61,22 +62,17 @@ function Explorer() {
         </div>
       </header>
       <main className="shell" ref={main} id="main" tabIndex={-1}>
-        <Routes>
-          <Route path="/" element={<Overview />} />
-          <Route path="/road-dust" element={<Dust key={size} />} />
-          <Route path="/method" element={<Method />} />
-          <Route path="/checks" element={<Checks key={size} />} />
-          <Route path="/sources" element={<Sources />} />
-          <Route
-            path="*"
-            element={
-              <>
-                <h1>Page unavailable</h1>
-                <Link to="/">Return to Overview</Link>
-              </>
-            }
-          />
-        </Routes>
+        {import.meta.env.MODE === "public" ? (
+          <Public render={routes} />
+        ) : (
+          routes([
+            <Overview />,
+            <Dust key={size} />,
+            <Method />,
+            <Checks key={size} />,
+            <Sources />,
+          ])
+        )}
       </main>
       <footer className="shell">
         <div className="between">
@@ -85,7 +81,14 @@ function Explorer() {
             Independent research · No government affiliation or endorsement
           </span>
         </div>
-        <Service />
+        {import.meta.env.MODE === "public" ? (
+          <p>
+            Riverside County · 2023 · South Coast AQMD observations · CEII
+            estimates using CARB factors · EPA and US Census Bureau geography
+          </p>
+        ) : (
+          <Service />
+        )}
       </footer>
     </>
   );
@@ -95,5 +98,24 @@ export function App() {
     <BrowserRouter>
       <Explorer />
     </BrowserRouter>
+  );
+}
+
+function routes(pages: ReactNode[]) {
+  return (
+    <Routes>
+      {views.map(([path], i) => (
+        <Route key={path} path={path} element={pages[i]} />
+      ))}
+      <Route
+        path="*"
+        element={
+          <>
+            <h1>Page unavailable</h1>
+            <Link to="/">Return to Overview</Link>
+          </>
+        }
+      />
+    </Routes>
   );
 }

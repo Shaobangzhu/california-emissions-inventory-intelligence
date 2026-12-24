@@ -10,3 +10,5 @@
 !src/*.css
 !src/*.svg
 src/*.test.*
+
+!nginx.public.conf

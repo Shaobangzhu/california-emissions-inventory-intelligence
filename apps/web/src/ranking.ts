@@ -1,7 +1,11 @@
 import type { Site, Size } from "./contracts";
 export type Metric = "mean" | "peak";
 export const palette = ["#83c4b1", "#55a296", "#278782", "#096555", "#103e38"];
-export function rank(sites: Site[], size: Size, metric: Metric) {
+export type MarkerSite = Pick<
+  Site,
+  "name" | "aqs" | "lat" | "lon" | "pm10" | "pm25"
+>;
+export function rank(sites: MarkerSite[], size: Size, metric: Metric) {
   const records = sites.map((site) => {
     const reading = size === "PM10" ? site.pm10 : site.pm25;
     return {

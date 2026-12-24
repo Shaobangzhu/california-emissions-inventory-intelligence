@@ -1,0 +1,78 @@
+# Riverside public demo · local review only
+
+The public build is a static view of one 2023 analysis. The [private pipeline](../README.md#reopen-the-verified-explorer) remains authoritative. The owner selected the public fields and shared browser key strategy. The exact candidate, scientific interpretation and publication still require owner approval.
+
+## Generate on clu-msi-dev
+
+Start at the repository root with the existing review environment, original archives and retained development database running. Follow the [ownership checks](../README.md#reopen-the-verified-explorer) first. Expect this checkout, the generated loopback port, PostgreSQL 18, ceii_test for the database and role, and head 0002_estimation. Leave the private package and credentials in place. Never run migrations or api-check against this retained installation. Stop on any failed check.
+
+```sh
+export PATH="$PWD/.tools:$PATH" UV_CACHE_DIR="$PWD/.cache/uv" UV_PYTHON_INSTALL_DIR="$PWD/.tools/python"
+export VITE_ARCGIS_API_KEY=''
+umask 077
+candidate() { (cd apps/api && uv run --offline --locked --group data python ../../research/public_demo.py "$@"); }
+.tools/review/bin/python research/monitoring.py verify &&
+candidate generate
+```
+
+[Generation](../research/public_demo.py) starts and closes a temporary loopback preview. The launcher checks the archived editions, database facts and monitoring projection. Status and every read must match the reviewed dataset, run and station version with publication false. Inventory-Version and Monitoring-Version travel separately. Missing or changed inputs stop generation. Restore the reviewed inputs or request a new edition review.
+
+The allowlist keeps reported concentration tokens, blanks and days. It rounds display points to 0.01° and the [simplified county ring](../data/README.md#fields-and-qualifications) to 0.001°. Decimal checks cover both sizes separately, four road classes, all regional margins, signed differences against printed totals and eight one-input equation scenarios. Only the county and two Mojave Desert comparisons leave the generator. Reference figures are regression checks. The deterministic UTF-8 JSON retains decimal strings until display.
+
+Keep the printed SHA-256 independently for review. The two ignored files are `data/published/<sha256>.json` and private `review-<sha256>.json` alongside it. The latter binds the inputs and scope revision. Generation refuses conflicting bytes. Verification recomputes both files without writing. Never select the latest file automatically or derive a new pin from a suspect copy.
+
+## Verify and preview
+
+Use the same root shell. Replace the placeholder with the expected digest from the independent record. Check that the loopback port and project are free or belong to this review.
+
+```sh
+export CEII_PUBLIC_SHA256='<independently recorded SHA-256>'
+candidate verify "$CEII_PUBLIC_SHA256"
+ss -ltn | grep ':18081 ' || true
+docker compose ls -a
+```
+
+```sh
+public_review() { docker compose --env-file /dev/null -p ceii-public-review -f compose.public.yaml "$@"; }
+public_review config --quiet &&
+public_review up -d --build --wait --wait-timeout 60 web
+public_review ps
+curl -fsS http://127.0.0.1:18081/snapshot.json | sha256sum
+(cd e2e && CEII_PUBLIC_REVIEW=1 VITE_ARCGIS_API_KEY='' npm run test:e2e)
+```
+
+Expect one web container on 127.0.0.1:18081 and the same digest. The [standalone project](../compose.public.yaml) mounts one file read-only, checks the serving copy before every Nginx start and has no backend or private network attachment. The public target runs `npm run build -- --mode public` with Vite env files disabled and the key overridden to empty. Default builds keep the private client. Only the five routes, static assets, license notices, snapshot and optional runtime JSON are served.
+
+The browser suite requires the keyless preview. It checks 1440 and 375 px, hard refreshes, selection, keyboard operation, fallback, blocked paths and malformed data. Real SDK tests intercept the style service locally, including a denial and an empty test basemap. Screenshots stay in ignored `.cache/public-review/`. The ordinary [checks](../README.md#run-checks-before-starting-interactive-servers) use synthetic fixtures and a separate disposable generated database.
+
+From a Mac, keep this private tunnel open in its own terminal.
+
+```sh
+ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:18081:127.0.0.1:18081 clu-msi-dev
+```
+
+Open [Overview](http://127.0.0.1:18081/), select Banning (58 days), then [fine peaks](http://127.0.0.1:18081/?pm=fine&metric=peak) (three reported). Explore in ArcGIS should offer retry with the locator intact. Refresh each route. Check Local travel and PM10 mass shares, the separate equation scenario baseline, opposite regional differences and source qualifications. Close the tunnel with Ctrl+C. On the MSI use the same shell to stop or restart only this preview.
+
+```sh
+public_review stop web
+# Later, for the same image and selection
+public_review start --wait web
+```
+
+## Local validation
+
+On 2026-12-24 generation and verification used read-only queries against the retained PostgreSQL 18.7 database and the independently checked monitoring archive. The served digest matched after a restart. An incorrect digest blocked startup. A separate offline container served a read-only placeholder with no-store and returned 404 for the missing snapshot.
+
+The [isolated reversal script](../scripts/check-reversal.sh) ran `sh scripts/api-check.sh` on a fresh generated PostgreSQL target with synthetic data. Web checks, research tests and the standard, private and public Chromium suites passed. A dummy `.env.local` marker was absent from a separate public build. The Esri responses were simulated. Live access, Mac forwarding and public HTTPS remain untested.
+
+## Future release inputs
+
+After owner approval, retain the **keyless public web image**, one approved JSON and its independent expected digest, and the web-only startup and Nginx configuration. Build off the 2 GB host. Exclude the review record, archives, private package, API, database, env files, caches and screenshots. HTTPS and host configuration for `https://13.184.127.99` need separate review.
+
+The shared browser key is visible to clients. Keep its existing basemap-styles-only privileges and exact approved local and production referrers. Leave port 18081 keyless. For a future authorized site, use a private editor to create a host-only ignored `runtime.json` outside the build context with this one field.
+
+```json
+{"arcgisApiKey":"YOUR_RESTRICTED_BROWSER_KEY"}
+```
+
+Mount just that file read-only at `/srv/site/runtime.json` with read permission for Nginx. Never mount an env file or put the value in build arguments, commands, logs, traces or screenshots. After opt-in, the client reads `/runtime.json` with no-store and sends only the origin as referrer to HTTPS Esri services. Keep local workers and visible attribution. Confirm live access, quotas, attribution and fallback separately on an approved origin.

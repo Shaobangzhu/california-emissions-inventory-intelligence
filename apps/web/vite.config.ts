@@ -16,8 +16,25 @@ mkdirSync(publicDir, { recursive: true });
 if (!existsSync(target)) symlinkSync(assets, target, "dir");
 if (realpathSync(target) !== assets)
   throw new Error("Unexpected ArcGIS assets directory");
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  ...(mode === "public" && {
+    envDir: false,
+    define: {
+      "import.meta.env.VITE_ARCGIS_API_KEY": '""',
+      "import.meta.env.VITE_API_BASE_URL": '""',
+    },
+  }),
   publicDir,
+  // Both schema modules only declare validators. Drop the unused contract.
+  build: {
+    rolldownOptions: {
+      treeshake: {
+        moduleSideEffects: [
+          { test: /\/src\/(contracts|snapshot)\.ts$/, sideEffects: false },
+        ],
+      },
+    },
+  },
   plugins: [
     react(),
     {
@@ -37,4 +54,4 @@ export default defineConfig({
     },
   ],
   test: { environment: "jsdom" },
-});
+}));
