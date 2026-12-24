@@ -1,6 +1,15 @@
-# Riverside public demo · local review only
+# Riverside public demo · V1
 
-The public build is a static view of one 2023 analysis. The [private pipeline](../README.md#reopen-the-verified-explorer) remains authoritative. The owner selected the public fields and shared browser key strategy. The exact candidate, scientific interpretation and publication still require owner approval.
+The [live demo](https://13.184.127.99/) presents an approved static snapshot of the 2023 Riverside County analysis. The [private pipeline](../README.md#reopen-the-verified-explorer) remains the source of the calculations. The public web container has no API or database connection.
+
+## Accepted release
+
+- Deployed source commit `d3c228fff850c733b77834da046b18fe90b85b97`
+- Public snapshot SHA-256 `548b406d76ea3d6938331717ceb8b8f82f83ce240bcb9236a9467e8ab0bbf60b`
+- Owner acceptance **approved** with no findings. Browser checks covered desktop Chrome, mobile Safari over cellular, all five views, the live ArcGIS basemap, station interaction and scientific presentation.
+- Deployment checks covered HTTPS, HTTP redirection, snapshot integrity, runtime response headers and private route isolation.
+
+The steps below reproduce the **local review** on a prepared research host. The local preview intentionally omits the ArcGIS key. A new snapshot or changed scientific scope requires a new review.
 
 ## Generate on clu-msi-dev
 
@@ -63,13 +72,13 @@ public_review start --wait web
 
 On 2026-12-24 generation and verification used read-only queries against the retained PostgreSQL 18.7 database and the independently checked monitoring archive. The served digest matched after a restart. An incorrect digest blocked startup. A separate offline container served a read-only placeholder with no-store and returned 404 for the missing snapshot.
 
-The [isolated reversal script](../scripts/check-reversal.sh) ran `sh scripts/api-check.sh` on a fresh generated PostgreSQL target with synthetic data. Web checks, research tests and the standard, private and public Chromium suites passed. A dummy `.env.local` marker was absent from a separate public build. The Esri responses were simulated. Live access, Mac forwarding and public HTTPS remain untested.
+The [isolated reversal script](../scripts/check-reversal.sh) ran `sh scripts/api-check.sh` on a fresh generated PostgreSQL target with synthetic data. Web checks, research tests and the standard, private and public Chromium suites passed. A dummy `.env.local` marker was absent from a separate public build. These local suites simulated Esri responses. The production browser checks above used the live basemap over HTTPS.
 
-## Future release inputs
+## Public release inputs
 
-After owner approval, retain the **keyless public web image**, one approved JSON and its independent expected digest, and the web-only startup and Nginx configuration. Build off the 2 GB host. Exclude the review record, archives, private package, API, database, env files, caches and screenshots. HTTPS and host configuration for `https://13.184.127.99` need separate review.
+Retain the **keyless public web image**, one approved JSON and its independent expected digest, and the web-only startup and Nginx configuration. Build off the 2 GB host. Exclude the review record, archives, private package, API, database, env files, caches and screenshots.
 
-The shared browser key is visible to clients. Keep its existing basemap-styles-only privileges and exact approved local and production referrers. Leave port 18081 keyless. For a future authorized site, use a private editor to create a host-only ignored `runtime.json` outside the build context with this one field.
+The shared browser key is visible to clients. Keep its existing basemap-styles-only privileges and exact approved local and production referrers. Leave port 18081 keyless. For production, use a host-only ignored `runtime.json` outside the build context with this one field.
 
 ```json
 {"arcgisApiKey":"YOUR_RESTRICTED_BROWSER_KEY"}

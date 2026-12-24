@@ -1,15 +1,35 @@
-# california-emissions-inventory-intelligence
-An independent environmental engineering platform for California emissions inventory development, paved road dust estimation, scientific QA/QC, and geospatial analysis using Python, PostgreSQL, FastAPI, React, and ArcGIS.
+<img src="apps/web/src/ceii-logo.svg" alt="CEII" width="118">
+
+# California Emissions Inventory Intelligence
+
+**Riverside County, California · 2023** · [Open the live demo](https://13.184.127.99/) · [See the calculation](https://13.184.127.99/method) · [Review the data checks](https://13.184.127.99/checks)
+
+Local roads accounted for **7% of vehicle miles traveled** in Riverside County. Using CARB’s published emission factors, they accounted for **53.2% of modeled PM10 from paved road dust**. Why such a large share? The model assigns local roads a higher silt loading, which increases estimated dust emissions per mile.
+
+## Explore the evidence
+
+| Question | Where to look |
+| --- | --- |
+| Where were particle concentrations highest? | [Overview](https://13.184.127.99/) · Select **Explore in ArcGIS** and compare stations. Mecca had the highest reported annual PM10 mean among the six sites (44.0 µg/m³). Check the days of coverage before comparing sites. |
+| Which roads contributed the most dust? | [Road dust](https://13.184.127.99/road-dust) · Compare travel and emissions shares. Local roads contributed 4,289 of the estimated 8,064 US short tons of PM10. |
+| How was the estimate calculated? | [How it works](https://13.184.127.99/method) · Follow vehicle miles through the published-factor calculation, then vary one input in the separate engineering model. |
+| What can a county total hide? | [Data checks](https://13.184.127.99/checks) · Modeled PM10 was 0.39% above the sum of printed regional totals. Two regional differences (−14.63% and +19.77%) partly offset each other. |
+| Can I trace the numbers? | [Sources](https://13.184.127.99/sources) · Review the monitoring records, method editions and limits on interpretation. |
+
+**Reading the map.** Stations measure particles in ambient air (µg/m³) from many sources. The inventory estimates annual emissions from paved road dust (US short tons/year). The map cannot tell us how much of a station’s reading came from road dust. PM2.5 is included in PM10, so the two estimates should never be added.
 
 ## Current scope
 
-**California Emissions Inventory Intelligence (CEII)** is independent research with no agency affiliation or endorsement. The [five-view explorer](docs/explorer.md) separates historical station measurements from modeled emissions. The private client retains both footer probes. The [read-only API](docs/api.md) can independently select a monitoring snapshot and PostgreSQL inventory analytics for private review. See the [feasibility review](research/scientific-data-feasibility.md) for the source decisions. No inventory has been published. Database readiness says nothing about scientific validity.
+CEII is an independent research project with no agency affiliation or endorsement. V1 covers one county, one year and one modeled source category. The [scientific validation](docs/scientific-validation.md) documents the comparison with CARB’s printed values and the remaining uncertainties.
 
-The study concerns uncontrolled primary PM10 and PM2.5 from entrained paved road dust in Riverside County, California, in 2023. See the [source registry](data/README.md), [architecture and roadmap](docs/architecture.md), [QA checklist](docs/qa.md), [deployment review](docs/deployment.md) and [local evidence](reports/foundation.md).
+- **Research workflow** · Python prepares the data, PostgreSQL checks and aggregates it, and a read-only [FastAPI service](docs/api.md) supports private review.
+- **Public demo** · React, TypeScript and the ArcGIS Maps SDK for JavaScript present a reviewed snapshot. Nginx serves the Dockerized site over HTTPS on AWS Lightsail. The public site has no connection to the research API or database.
+
+[Source registry](data/README.md) · [Feasibility review](research/scientific-data-feasibility.md) · [Explorer guide](docs/explorer.md) · [Architecture](docs/architecture.md) · [QA checklist](docs/qa.md) · [Foundation checks](reports/foundation.md)
 
 ## Production containers for local review
 
-For Step 06.5.6.4 use the [static public demo runbook](docs/public-demo.md). It generates one ignored review candidate offline and serves the keyless five-view build on `127.0.0.1:18081`. Publication still requires owner approval.
+Use the [public demo runbook](docs/public-demo.md) to identify the released snapshot or reproduce the keyless preview on `127.0.0.1:18081`. For a clean checkout, start with [fresh development setup](#fresh-development-setup).
 
 Follow the [isolated Compose runbook](docs/deployment.md) to build and test Nginx, FastAPI and PostgreSQL 18 on `127.0.0.1:8080`. Production keeps both selections disabled by default. The optional [private research demo](docs/deployment.md#private-research-demo) uses a pinned offline package, an isolated read-only inventory and a mounted station snapshot. The development setup below uses a separate Compose file and database.
 
