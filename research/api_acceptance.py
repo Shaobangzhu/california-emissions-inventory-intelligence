@@ -100,11 +100,11 @@ def demo_reader(args):
 
 
 @contextmanager
-def loopback(args):
+def loopback(args, *, monitoring=None):
     if args.demo_port is not None:
         yield demo_reader(args)
         return
-    app = preview(args.dataset, args.run)
+    app = preview(args.dataset, args.run, monitoring)
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         server = uvicorn.Server(
@@ -120,10 +120,16 @@ def loopback(args):
             port = sock.getsockname()[1]
             version = args.dataset + "." + args.run
 
-            def get(url):
+            def get(url, *, envelope=False):
                 client = HTTPConnection("127.0.0.1", port, timeout=8)
                 try:
-                    client.request("GET", url, headers={"Inventory-Version": version})
+                    air = url.startswith("/api/v1/monitoring/")
+                    headers = (
+                        {"Monitoring-Version": monitoring}
+                        if air
+                        else {"Inventory-Version": version}
+                    )
+                    client.request("GET", url, headers=headers)
                     response = client.getresponse()
                     require(response.status == 200, url)
                     raw = response.read().decode()
@@ -136,7 +142,7 @@ def loopback(args):
                             and result["publication_authorized"] is False,
                             url,
                         )
-                        return result.get("rows", result)
+                        return result if envelope else result.get("rows", result)
                     return result
                 finally:
                     client.close()

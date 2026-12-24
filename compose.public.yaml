@@ -1,0 +1,37 @@
+name: ceii-public-review
+services:
+  web:
+    build:
+      context: ./apps/web
+      target: public
+    ports:
+      - "127.0.0.1:18081:80"
+    volumes:
+      - type: bind
+        source: ./data/published/${CEII_PUBLIC_SHA256:?Select the reviewed candidate}.json
+        target: /review/candidate.json
+        read_only: true
+        bind:
+          create_host_path: false
+    environment:
+      EXPECTED: ${CEII_PUBLIC_SHA256:?Select the reviewed candidate}
+    # Check the exact bytes Nginx will serve, even on a container restart.
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        test "$${#EXPECTED}" = 64
+        case "$$EXPECTED" in *[!0-9a-f]*) exit 1 ;; esac
+        test -f /review/candidate.json
+        cd /srv/site
+        cp /review/candidate.json snapshot.json
+        chmod 644 snapshot.json
+        test "$$(sha256sum snapshot.json)" = "$$EXPECTED  snapshot.json"
+        exec nginx -g 'daemon off;'
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/snapshot.json"]
+      interval: 30s
+      start_period: 5s
+      start_interval: 1s
+      timeout: 3s
+      retries: 3

@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { type Reader, message, Conflict } from "./api";
 import type { Aggregate, Comparison } from "./contracts";
 import {
@@ -10,7 +10,6 @@ import {
   roadLoad,
   scenarios,
   useData,
-  type Roads,
 } from "./data";
 import { Bar, fmt, Go, Pending, pm, signed, Table, Title, useSize } from "./ui";
 
@@ -165,7 +164,18 @@ function DrillDown({
     </details>
   );
 }
-export function Shares({ local }: { local: Aggregate }) {
+type Road = Pick<
+  Aggregate,
+  | "road"
+  | "ranking"
+  | "pollutant"
+  | "activity_pct"
+  | "contribution_pct"
+  | "difference_points"
+  | "mass"
+  | "annual_vmt_million"
+> & { pm10_lb_per_million_vmt?: string | null };
+function Shares({ local }: { local: Road }) {
   return (
     <div>
       {[
@@ -191,7 +201,20 @@ export function useRoads() {
 }
 export function Bridge() {
   const state = useRoads();
-  const local = state.data?.value.local;
+  return (
+    <RoadBridge
+      local={state.data?.value.local}
+      pending={<Pending {...state} />}
+    />
+  );
+}
+export function RoadBridge({
+  local,
+  pending,
+}: {
+  local?: Road;
+  pending?: ReactNode;
+}) {
   return (
     <div className="bridge">
       <section>
@@ -215,12 +238,20 @@ export function Bridge() {
       ) : local ? (
         <p>County mass is zero. Shares are undefined.</p>
       ) : (
-        <Pending {...state} />
+        pending
       )}
     </div>
   );
 }
-function RoadChart({ value }: { value: Roads }) {
+export function RoadChart({
+  value,
+}: {
+  value: {
+    published: Road[];
+    local: Road;
+    total: Pick<Aggregate, "mass" | "annual_vmt_million">;
+  };
+}) {
   const { published, local, total } = value;
   const [selected, set] = useState(local);
   const size = pm(local.pollutant);
@@ -239,7 +270,10 @@ function RoadChart({ value }: { value: Roads }) {
             ? "Local dust share is undefined."
             : fmt(local.activity_pct, 0) +
               "% of travel, " +
-              fmt(local.contribution_pct, 0) +
+              fmt(
+                local.contribution_pct,
+                import.meta.env.MODE === "public" ? 1 : 0,
+              ) +
               "% of estimated dust."
         }
       >
@@ -293,7 +327,8 @@ function RoadChart({ value }: { value: Roads }) {
             <div className="big">{fmt(total.mass)}</div>
             <b>US short tons of road dust per year</b>
             <p>
-              CEII uses CARB Table 5 factors and{" "}
+              CEII estimates uncontrolled primary entrained paved road dust
+              using CARB Table 5 factors and{" "}
               {fmt(+total.annual_vmt_million / 1000, 1)} billion vehicle-miles
               of travel. Exhaust, tires and brakes are excluded.
             </p>
@@ -308,11 +343,13 @@ function RoadChart({ value }: { value: Roads }) {
               {selected.road} · Rank #{selected.ranking}
             </h3>
             <p>
-              {fmt(selected.annual_vmt_million, 2)} million vehicle-miles/year ·{" "}
-              {selected.pm10_lb_per_million_vmt === null
-                ? "No single factor"
-                : fmt(selected.pm10_lb_per_million_vmt) +
-                  " lb PM₁₀ per million miles"}
+              {fmt(selected.annual_vmt_million, 2)} million vehicle-miles/year
+              {selected.pm10_lb_per_million_vmt !== undefined &&
+                (selected.pm10_lb_per_million_vmt === null
+                  ? " · No single factor"
+                  : " · " +
+                    fmt(selected.pm10_lb_per_million_vmt) +
+                    " lb PM₁₀ per million miles")}
               .
             </p>
             <p>
@@ -362,29 +399,55 @@ export function Dust() {
     </>
   );
 }
+const methodTitle = (
+  <Title topic="How it works" head="How do miles become tons of dust?">
+    Start with local roads in 2023. This PM₁₀ example combines miles driven with
+    the dust a vehicle is expected to lift on each mile.
+  </Title>
+);
 export function Method() {
   const state = useData("inventory", methodLoad);
-  const [family, set] = useState("S01");
-  const [dir, choose] = useState("plus");
-  const title = (
-    <Title topic="How it works" head="How do miles become tons of dust?">
-      Start with local roads in 2023. This PM₁₀ example combines miles driven
-      with the dust a vehicle is expected to lift on each mile.
-    </Title>
-  );
   if (!state.data)
     return (
       <>
-        {title}
+        {methodTitle}
         <Pending {...state} />
       </>
     );
-  const { local, method, rows } = state.data.value;
+  return <MethodStory {...state.data.value} />;
+}
+type MethodData = Awaited<ReturnType<typeof methodLoad>>;
+export function MethodStory({
+  local,
+  method,
+  rows,
+}: {
+  local: Road;
+  method: Pick<
+    MethodData["method"],
+    "allocation" | "engineering_equation" | "conversion"
+  >;
+  rows: Pick<
+    MethodData["rows"][number],
+    | "mass"
+    | "reference"
+    | "signed"
+    | "relative_pct"
+    | "scenario"
+    | "title"
+    | "original"
+    | "modified"
+    | "parameter_unit"
+    | "interpretation"
+  >[];
+}) {
+  const [family, set] = useState("S01");
+  const [dir, choose] = useState("plus");
   const x = rows.find((a) => a.scenario === family + "_" + dir)!;
   const wet = family === "S04";
   return (
     <>
-      {title}
+      {methodTitle}
       <section className="sheet pad formula">
         <div>
           <h2>Travel on local roads</h2>
@@ -396,7 +459,9 @@ export function Method() {
         <span>×</span>
         <div>
           <h2>Dust per million miles</h2>
-          <div className="stat">{fmt(local.pm10_lb_per_million_vmt)}</div>
+          <div className="stat">
+            {fmt(local.pm10_lb_per_million_vmt ?? null)}
+          </div>
           <small>pounds of PM₁₀ · CARB Table 5</small>
         </div>
         <span>÷ 2,000 =</span>
@@ -473,15 +538,15 @@ export function Method() {
             This experiment uses the engineering equation baseline. It tests
             sensitivity and makes no prediction.
           </p>
-          <Go to="/checks">Compare both baselines</Go>
+          <Go to="/checks">Compare with printed totals</Go>
         </aside>
       </div>
       <details>
         <summary>Exact calculation, equation and inputs</summary>
         <p>
           {local.annual_vmt_million} × {local.pm10_lb_per_million_vmt} ÷ 2,000 ={" "}
-          {local.mass} US short tons/year. The API returns a single Table 5 PM₁₀
-          factor only when all regions agree.
+          {local.mass} US short tons/year. The same Table 5 PM₁₀ factor applies
+          in all four regions.
         </p>
         <p>
           {method.allocation}. The equation recomputes the factor from surface
@@ -525,13 +590,6 @@ export function Checks() {
     );
   const { rows, totals, countyRows, regional, findings, method } =
     state.data.value;
-  const a = rows[0]!,
-    b = rows[1]!,
-    county = rows[4]!;
-  const max = Math.max(
-    25,
-    ...rows.map((x) => Math.ceil(Math.abs(Number(x.relative_pct)))),
-  );
   const evidence = (scope: string) =>
     findings
       .filter((f) => f.scope === scope)
@@ -549,73 +607,14 @@ export function Checks() {
           {f.source}. {f.follow_up}
         </p>
       ));
-  const opposite = +a.signed * +b.signed < 0;
   return (
     <>
-      <Title
-        topic="Data checks"
-        head="Close county totals can hide regional gaps."
-        toggle
-      >
-        The {pm(size)} estimate differs from the printed regional sum by{" "}
-        {signed(county.relative_pct)}.{" "}
-        {opposite &&
-          "In two smaller regions, differences in opposite directions partly cancel."}
-      </Title>
-      <div className="story">
-        <section className="sheet pad">
-          <h2>Where do estimates differ?</h2>
-          <div className="keys residual">
-            <span>Below CARB</span>
-            <span>Above CARB</span>
-          </div>
-          {rows.map((x) => (
-            <div className="delta" key={region(x)}>
-              <span>{region(x)}</span>
-              <div className="axis" aria-hidden>
-                {x.relative_pct !== null && (
-                  <i
-                    style={{
-                      [+x.relative_pct < 0 ? "right" : "left"]: "50%",
-                      width: (50 * Math.abs(+x.relative_pct)) / max + "%",
-                      background: +x.relative_pct < 0 ? "#417796" : "#c17438",
-                    }}
-                  />
-                )}
-              </div>
-              <b>{signed(x.relative_pct)}</b>
-            </div>
-          ))}
-          <small>
-            The center line marks agreement. Each bar compares CEII Table 5 with
-            the printed total for that area. Scale runs from −{fmt(max, 0)}% to
-            +{fmt(max, 0)}%.
-          </small>
-          <details>
-            <summary>See the numbers behind the gaps</summary>
-            <p>
-              {pm(size)} · US short tons/year. Signed differences subtract the
-              reference. Each percentage uses that reference.
-            </p>
-            <Differences label="Table 5 versus printed totals" rows={rows} />
-          </details>
-        </section>
-        <aside className="tone">
-          <div className="eyebrow">Why it matters</div>
-          <h2>Same travel share, different totals</h2>
-          <p>
-            The two Mojave Desert basin entries each receive a rounded 2% of
-            travel in Table 3. CEII estimates {fmt(a.calculated)} and{" "}
-            {fmt(b.calculated)} US short tons/year. CARB prints{" "}
-            {fmt(a.reference)} and {fmt(b.reference)}.
-          </p>
-          <p>
-            More precise inputs could help explain the gap. Its cause is still
-            unknown. Each label pairs an air basin with a district.
-          </p>
-          <Go to="/sources">See the underlying reports</Go>
-        </aside>
-      </div>
+      <CheckChart
+        rows={rows}
+        details={
+          <Differences label="Table 5 versus printed totals" rows={rows} />
+        }
+      />
       <details>
         <summary>Why are there four different county totals?</summary>
         <Table
@@ -670,6 +669,104 @@ export function Checks() {
         </p>
         {evidence("LT/ED")}
       </details>
+    </>
+  );
+}
+
+export function CheckChart({
+  rows,
+  summary,
+  details,
+}: {
+  rows: Pick<
+    Comparison,
+    | "basin"
+    | "district"
+    | "calculated"
+    | "signed"
+    | "reference"
+    | "relative_pct"
+  >[];
+  summary?: ReactNode;
+  details: ReactNode;
+}) {
+  const size = useSize();
+  const a = rows[0]!,
+    b = rows[1]!,
+    county = rows.at(-1)!;
+  const max = Math.max(
+    25,
+    ...rows.map((x) => Math.ceil(Math.abs(Number(x.relative_pct)))),
+  );
+  const opposite = +a.signed * +b.signed < 0;
+  return (
+    <>
+      <Title
+        topic="Data checks"
+        head="Close county totals can hide regional gaps."
+        toggle
+      >
+        The {pm(size)} estimate differs from the printed regional sum by{" "}
+        {signed(county.relative_pct, import.meta.env.MODE === "public" ? 4 : 2)}
+        .{" "}
+        {opposite &&
+          "In two smaller regions, differences in opposite directions partly cancel."}
+      </Title>
+      {summary}
+      <div className="story">
+        <section className="sheet pad">
+          <h2>Where do estimates differ?</h2>
+          <div className="keys residual">
+            <span>Below CARB</span>
+            <span>Above CARB</span>
+          </div>
+          {rows.map((x) => (
+            <div className="delta" key={region(x)}>
+              <span>{region(x)}</span>
+              <div className="axis" aria-hidden>
+                {x.relative_pct !== null && (
+                  <i
+                    style={{
+                      [+x.relative_pct < 0 ? "right" : "left"]: "50%",
+                      width: (50 * Math.abs(+x.relative_pct)) / max + "%",
+                      background: +x.relative_pct < 0 ? "#417796" : "#c17438",
+                    }}
+                  />
+                )}
+              </div>
+              <b>{signed(x.relative_pct)}</b>
+            </div>
+          ))}
+          <small>
+            The center line marks agreement. Each bar compares CEII Table 5 with
+            the printed total for that area. Scale runs from −{fmt(max, 0)}% to
+            +{fmt(max, 0)}%.
+          </small>
+          <details>
+            <summary>See the numbers behind the gaps</summary>
+            <p>
+              {pm(size)} · US short tons/year. Signed differences subtract the
+              reference. Each percentage uses that reference.
+            </p>
+            {details}
+          </details>
+        </section>
+        <aside className="tone">
+          <div className="eyebrow">Why it matters</div>
+          <h2>Same travel share, different totals</h2>
+          <p>
+            The two Mojave Desert basin entries each receive a rounded 2% of
+            travel in Table 3. CEII estimates {fmt(a.calculated)} and{" "}
+            {fmt(b.calculated)} US short tons/year. CARB prints{" "}
+            {fmt(a.reference)} and {fmt(b.reference)}.
+          </p>
+          <p>
+            More precise inputs could help explain the gap. Its cause is still
+            unknown. Each label pairs an air basin with a district.
+          </p>
+          <Go to="/sources">See the underlying reports</Go>
+        </aside>
+      </div>
     </>
   );
 }

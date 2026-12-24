@@ -21,3 +21,4 @@ data/demo/
 *.pdf
 *.csv
 *.log
+runtime.json

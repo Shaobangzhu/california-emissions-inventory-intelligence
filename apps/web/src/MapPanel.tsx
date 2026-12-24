@@ -9,6 +9,37 @@ type Props = {
   fail: () => void;
 };
 type Session = Awaited<ReturnType<typeof import("./arc").mount>>;
+
+async function basemapKey(signal: AbortSignal) {
+  if (import.meta.env.MODE !== "public") {
+    const key = import.meta.env.VITE_ARCGIS_API_KEY?.trim();
+    return key?.startsWith("YOUR_") ? undefined : key;
+  }
+  const res = await fetch("/runtime.json", {
+    signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
+    mode: "same-origin",
+    redirect: "error",
+    cache: "no-store",
+    credentials: "omit",
+  });
+  if (
+    res.status !== 200 ||
+    res.headers.get("content-type")?.split(";")[0] !== "application/json"
+  )
+    return;
+  const data: unknown = await res.json();
+  if (
+    data &&
+    typeof data === "object" &&
+    Object.keys(data).length === 1 &&
+    "arcgisApiKey" in data &&
+    typeof data.arcgisApiKey === "string" &&
+    /^[A-Za-z0-9._~-]{32,4096}$/.test(data.arcgisApiKey) &&
+    !data.arcgisApiKey.startsWith("YOUR_")
+  )
+    return data.arcgisApiKey;
+}
+
 export function MapPanel(props: Props) {
   return props.explore ? <Arc {...props} /> : <Locator {...props} />;
 }
@@ -30,8 +61,11 @@ function Arc(props: Props) {
       }
     }
     const timer = setTimeout(fail, 30000);
-    void import("./arc")
-      .then(async (sdk) => {
+    void basemapKey(signal)
+      .then(async (key) => {
+        signal.throwIfAborted();
+        if (!key) return fail();
+        const sdk = await import("./arc");
         signal.throwIfAborted();
         const live = await sdk.mount(
           host.current!,
@@ -39,7 +73,7 @@ function Arc(props: Props) {
           (id) => current.current.choose(id),
           signal,
           fail,
-          import.meta.env.VITE_ARCGIS_API_KEY.trim(),
+          key,
         );
         clearTimeout(timer);
         if (!signal.aborted) setSession(live);

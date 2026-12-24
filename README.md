@@ -3,11 +3,13 @@ An independent environmental engineering platform for California emissions inven
 
 ## Current scope
 
-**California Emissions Inventory Intelligence (CEII)** is independent research with no agency affiliation or endorsement. The [five-view explorer](docs/explorer.md) separates historical station measurements from modeled emissions. Its footer retains both probes. The [read-only API](docs/api.md) can independently select a monitoring snapshot and PostgreSQL inventory analytics for private review. See the [feasibility review](research/scientific-data-feasibility.md) for the source decisions. No inventory has been published. Database readiness says nothing about scientific validity.
+**California Emissions Inventory Intelligence (CEII)** is independent research with no agency affiliation or endorsement. The [five-view explorer](docs/explorer.md) separates historical station measurements from modeled emissions. The private client retains both footer probes. The [read-only API](docs/api.md) can independently select a monitoring snapshot and PostgreSQL inventory analytics for private review. See the [feasibility review](research/scientific-data-feasibility.md) for the source decisions. No inventory has been published. Database readiness says nothing about scientific validity.
 
 The study concerns uncontrolled primary PM10 and PM2.5 from entrained paved road dust in Riverside County, California, in 2023. See the [source registry](data/README.md), [architecture and roadmap](docs/architecture.md), [QA checklist](docs/qa.md), [deployment review](docs/deployment.md) and [local evidence](reports/foundation.md).
 
 ## Production containers for local review
+
+For Step 06.5.6.4 use the [static public demo runbook](docs/public-demo.md). It generates one ignored review candidate offline and serves the keyless five-view build on `127.0.0.1:18081`. Publication still requires owner approval.
 
 Follow the [isolated Compose runbook](docs/deployment.md) to build and test Nginx, FastAPI and PostgreSQL 18 on `127.0.0.1:8080`. Production keeps both selections disabled by default. The optional [private research demo](docs/deployment.md#private-research-demo) uses a pinned offline package, an isolated read-only inventory and a mounted station snapshot. The development setup below uses a separate Compose file and database.
 
