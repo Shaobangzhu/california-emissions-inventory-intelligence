@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { rank } from "./ranking";
@@ -7,7 +7,8 @@ import { type Site, stations } from "./contracts";
 import { Conflict, download, Reader, select } from "./api";
 import { signed } from "./ui";
 import { MapPanel } from "./MapPanel";
-import { Overview } from "./Overview";
+import { StrictMode } from "react";
+import { Monitoring, Overview } from "./Overview";
 
 const sdk = vi.hoisted(() => ({ mount: vi.fn() }));
 vi.mock("./arc", () => sdk);
@@ -57,6 +58,7 @@ const sample = {
 };
 const fetchMock = vi.fn<typeof fetch>();
 beforeEach(() => {
+  sdk.mount.mockReset();
   vi.stubEnv("VITE_API_BASE_URL", "http://127.0.0.1:8000");
   vi.stubEnv("VITE_ARCGIS_API_KEY", "");
   vi.stubGlobal("fetch", fetchMock.mockReset());
@@ -78,6 +80,18 @@ it("retains zero, tied ranks and the single-value scale", () => {
   const fine = rank(sites, "PM2.5", "mean");
   expect(fine.reported.map((x) => x.rank)).toEqual([1, 1, 1]);
   expect(fine.points.filter((x) => x.rank === null)).toHaveLength(3);
+  expect(fine.points.map((p) => p.relative)).toEqual([
+    0.5,
+    0.5,
+    0.5,
+    null,
+    null,
+    null,
+  ]);
+  const mean = rank(sites, "PM10", "mean").points;
+  expect(mean[0]).toMatchObject({ token: "0", relative: 0, color: "#187b79" });
+  expect(mean[5]).toMatchObject({ token: "5", relative: 1, color: "#b9344b" });
+  expect(rank(sites, "PM10", "peak").points[0]?.relative).toBe(1);
   expect(
     rank(sites.slice(0, 1), "PM10", "mean").reported[0]?.color,
   ).toBeTruthy();
@@ -178,7 +192,8 @@ it("catches SDK rejection and releases the next mount", async () => {
       selected={sites[0]!.aqs}
       points={rank(sites, "PM10", "peak").points}
       boundary={sample.boundary}
-      explore
+      surface="map"
+      haze
       fail={fail}
     />
   );
@@ -218,4 +233,161 @@ it("accepts private research data and rejects mode changes and downloads", async
   await expect(download(reader, "csv", {}, signal)).rejects.toThrow();
   expect(fetchMock).toHaveBeenCalledTimes(2);
   expect(stations.safeParse({ ...sample, mode: "public" }).success).toBe(false);
+});
+
+function monitoring() {
+  vi.stubEnv("VITE_ARCGIS_API_KEY", "fictional");
+  const app = render(
+    <StrictMode>
+      <MemoryRouter>
+        <Monitoring data={stations.parse(sample)} />
+      </MemoryRouter>
+    </StrictMode>,
+  );
+  const user = userEvent.setup();
+  const button = (name: string | RegExp) =>
+    screen.getByRole("button", { name });
+  return { ...app, user, button };
+}
+
+it("opens 3D directly and focuses only explicit choices, including repeated and hollow pins", async () => {
+  const note = "Terrain vertically exaggerated 6× for visualization.";
+  const original = structuredClone(sites);
+  const session = { focus: vi.fn(), update: vi.fn() };
+  sdk.mount.mockImplementation(
+    async (_host, points, _choose, _signal, _fail, _key, scene, project) => {
+      expect(scene).toBe(true);
+      project({
+        w: 800,
+        h: 400,
+        positions: points.map(({ site }: { site: Site }, i: number) => ({
+          aqs: site.aqs,
+          x: 100 * i + 80,
+          y: 200,
+        })),
+      });
+      return session;
+    },
+  );
+  const { user, button, container, unmount } = monitoring();
+  const haze = () => container.querySelectorAll(".stationHaze");
+  expect(screen.queryByText(note)).toBeNull();
+  const ranking = container.querySelector(".ranking")!.textContent;
+  expect(haze()).toHaveLength(6);
+  expect(fetchMock).not.toHaveBeenCalled();
+  expect(sdk.mount).not.toHaveBeenCalled();
+  await user.click(button("3D"));
+  await screen.findByRole("button", { name: "Reset north" });
+  expect(screen.getByText(note)).toBeTruthy();
+  expect(
+    screen.getByText(
+      "Haze compares station readings. No pollution spread is modeled.",
+    ),
+  ).toBeTruthy();
+  expect(container.querySelector(".ranking")!.textContent).toBe(ranking);
+  expect(sdk.mount.mock.calls[0]![1]).toEqual(
+    rank(original, "PM10", "mean").points,
+  );
+  expect(session.focus).not.toHaveBeenCalled();
+  await user.click(container.querySelectorAll(".rank")[1]!);
+  expect(session.focus).toHaveBeenCalledWith(sites[4]!.aqs);
+  await user.click(button("Fiction 4, 4"));
+  expect(session.focus).toHaveBeenCalledTimes(2);
+  await user.click(button("Station haze"));
+  expect(haze()).toHaveLength(0);
+  await user.selectOptions(screen.getByLabelText("Measurement"), "peak");
+  expect(container.querySelector(".detail")?.textContent).toContain(
+    "Fiction 4 · 8",
+  );
+  await user.click(button("PM2.5"));
+  expect(container.querySelector(".detail")?.textContent).toContain(
+    "Selected Fiction 0",
+  );
+  await user.click(button("Station haze"));
+  expect(haze()).toHaveLength(3);
+  expect(session.focus).toHaveBeenCalledTimes(2);
+  await user.click(button("Fiction 5, unreported"));
+  expect(session.focus).toHaveBeenLastCalledWith(sites[5]!.aqs);
+  expect(
+    container.querySelector(".missing[aria-pressed=true]")?.textContent,
+  ).toBe("Fiction 5");
+  expect(container.querySelector(".detail")?.textContent).toContain(
+    "Unreported",
+  );
+  expect(container.querySelector(".detail")?.textContent).not.toContain("Rank");
+  expect(sdk.mount).toHaveBeenCalledOnce();
+  await user.click(button("2D"));
+  expect(screen.queryByText(note)).toBeNull();
+  expect(session.update.mock.calls.at(-1)![0]).toEqual(
+    rank(original, "PM2.5", "peak").points,
+  );
+  expect(screen.getByLabelText(/Local station locator/)).toBeTruthy();
+  expect(sdk.mount.mock.calls[0]![3].aborted).toBe(true);
+  unmount();
+});
+
+it("restores the live 2D surface and ignores events and completion from the abandoned scene", async () => {
+  const deferred = Promise.withResolvers<{ update: () => void }>();
+  const late = { update: vi.fn() };
+  const live = { update: vi.fn() };
+  sdk.mount
+    .mockResolvedValueOnce(live)
+    .mockReturnValueOnce(deferred.promise)
+    .mockResolvedValueOnce(live);
+  const { user, button, container, unmount } = monitoring();
+  await user.click(button(/Explore in ArcGIS/));
+  await waitFor(() => expect(live.update).toHaveBeenCalled());
+  await user.click(button("3D"));
+  await waitFor(() => expect(sdk.mount).toHaveBeenCalledTimes(2));
+  expect(sdk.mount.mock.calls[0]![3].aborted).toBe(true);
+  const scene = sdk.mount.mock.calls[1]!;
+  await user.click(button("2D"));
+  await waitFor(() => expect(sdk.mount).toHaveBeenCalledTimes(3));
+  expect(screen.queryByText(/Terrain vertically exaggerated/)).toBeNull();
+  expect(scene[3].aborted).toBe(true);
+  expect(sdk.mount.mock.calls.map((call) => call[6])).toEqual([
+    false,
+    true,
+    false,
+  ]);
+  await act(async () => {
+    scene[2](sites[1]!.aqs);
+    scene[4]();
+    deferred.resolve(late);
+  });
+  expect(late.update).not.toHaveBeenCalled();
+  expect(container.querySelector(".detail")?.textContent).toContain(
+    "Fiction 5",
+  );
+  expect(container.querySelectorAll(".arcHost")).toHaveLength(1);
+  unmount();
+  expect(sdk.mount.mock.calls[2]![3].aborted).toBe(true);
+});
+
+it("bounds stalled 3D initialization and waits for an explicit retry", async () => {
+  const deferred = Promise.withResolvers<void>();
+  sdk.mount
+    .mockReturnValueOnce(deferred.promise)
+    .mockRejectedValueOnce(new Error("denied"));
+  const { button } = monitoring();
+  vi.useFakeTimers();
+  try {
+    await act(async () => button("3D").click());
+    await vi.dynamicImportSettled();
+    await act(async () => vi.advanceTimersByTimeAsync(30000));
+    expect(sdk.mount.mock.calls[0]![3].aborted).toBe(true);
+    expect(screen.getByRole("alert").textContent).toContain("local locator");
+    expect(button("3D").classList.contains("gold")).toBe(false);
+    await act(async () => {
+      deferred.resolve();
+      await vi.advanceTimersByTimeAsync(60000);
+    });
+    expect(sdk.mount).toHaveBeenCalledOnce();
+    await act(async () => button("Retry ArcGIS").click());
+    await vi.dynamicImportSettled();
+    expect(sdk.mount.mock.calls[1]![6]).toBe(true);
+    expect(button("2D").getAttribute("aria-pressed")).toBe("true");
+  } finally {
+    vi.useRealTimers();
+  }
 });

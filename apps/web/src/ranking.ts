@@ -1,6 +1,6 @@
 import type { Site, Size } from "./contracts";
 export type Metric = "mean" | "peak";
-export const palette = ["#83c4b1", "#55a296", "#278782", "#096555", "#103e38"];
+export const palette = ["#187b79", "#539e84", "#dfac33", "#e1743c", "#b9344b"];
 export type MarkerSite = Pick<
   Site,
   "name" | "aqs" | "lat" | "lon" | "pm10" | "pm25"
@@ -21,19 +21,18 @@ export function rank(sites: MarkerSite[], size: Size, metric: Metric) {
     );
   const hi = Number(sorted[0]?.token),
     lo = Number(sorted.at(-1)?.token);
-  function color(v: string | null) {
-    return v === null
-      ? "#657771"
-      : palette[hi === lo ? 3 : Math.round((4 * (+v - lo)) / (hi - lo))]!;
-  }
-  const points = records.map((x) => ({
-    ...x,
-    color: color(x.token),
-    rank:
-      x.token === null
-        ? null
-        : 1 + sorted.filter((y) => +y.token > Number(x.token)).length,
-  }));
+  const points = records.map((x) => {
+    if (x.token === null)
+      return { ...x, color: "#657771", relative: null, rank: null };
+    const value = Number(x.token);
+    const relative = hi === lo ? 0.5 : (value - lo) / (hi - lo);
+    return {
+      ...x,
+      relative,
+      color: palette[Math.round(4 * relative)]!,
+      rank: 1 + sorted.filter((y) => +y.token > value).length,
+    };
+  });
   return {
     points,
     reported: sorted.map((x) => points.find((y) => y.site === x.site)!),

@@ -261,6 +261,13 @@ for (const width of [1440, 375])
     page,
   }) => {
     await page.setViewportSize({ width, height: width === 375 ? 812 : 960 });
+    let scenes = 0;
+    page.on("request", (request) => {
+      if (
+        /^\/assets\/(SceneView|terrain)-/.test(new URL(request.url()).pathname)
+      )
+        scenes++;
+    });
     await page.goto("/?metric=peak");
     const start = () =>
       page
@@ -334,6 +341,7 @@ for (const width of [1440, 375])
       [...styles].some((x) => x.endsWith("/webmaps/arcgis/light-gray")),
     ).toBeTruthy();
     await expect(host.getByText(/Esri/i).first()).toBeVisible();
+    expect(scenes).toBe(0);
     // Project one generalized point into the initial Web Mercator extent.
     const position = await host.evaluate(async (el) => {
       const {
@@ -367,3 +375,506 @@ for (const width of [1440, 375])
     await fallback();
     await expect(page.locator(".detail")).toContainText("Banning");
   });
+
+test("Golden Pulse waits for visibility and ends after three cycles without opt-in", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (/runtime\.json|arc-assets|assets\/(arc|SceneView|terrain)-/.test(path))
+      requests.push(path);
+  });
+  await page.setViewportSize({ width: 1440, height: 200 });
+  await page.goto("/");
+  const scene = page.getByRole("button", { name: "3D" });
+  await expect(scene).toHaveClass("gold");
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await expect(scene).toHaveClass(/pulse/);
+  const box = await scene.boundingBox();
+  const ring = await scene.evaluate((el) => {
+    const style = getComputedStyle(el, "::after");
+    return [
+      style.animationName,
+      style.animationDuration,
+      style.animationIterationCount,
+    ];
+  });
+  expect(ring).toEqual(["goldenRing", "1.55s", "3"]);
+  await page.getByLabel("Measurement").selectOption("peak");
+  await page.getByRole("button", { name: "PM2.5" }).click();
+  await expect(scene).toHaveClass("gold", { timeout: 6000 });
+  expect((await scene.boundingBox())?.width).toBe(box?.width);
+  await page.locator(".rank").last().click();
+  await expect(scene).toHaveCSS("animation-name", "none");
+  expect(requests).toEqual([]);
+  await scene.click();
+  await expect(page.getByRole("alert")).toContainText("3D");
+  await expect(scene).not.toHaveClass(/gold/);
+  await page.getByRole("button", { name: "Retry ArcGIS" }).click();
+  await expect(page.getByRole("alert")).toContainText("3D");
+  expect(requests).toEqual(["/runtime.json", "/runtime.json"]);
+});
+
+// Synthetic LERC v1. Use constant columns for the original step across sea
+// level, or constant rows for a triangular ridge south of the test station.
+function elevationTile(level: number, column: number, ridgeRow?: number) {
+  const ridge = ridgeRow !== undefined;
+  const tile = Buffer.alloc(66 + 5 * 257);
+  tile.write("CntZImage ");
+  tile.writeUInt32LE(11, 10);
+  tile.writeUInt32LE(8, 14);
+  tile.writeUInt32LE(257, 18);
+  tile.writeUInt32LE(257, 22);
+  tile.writeDoubleLE(0.1, 26);
+  tile.writeFloatLE(1, 46);
+  tile.writeUInt32LE(ridge ? 256 : 1, 50);
+  tile.writeUInt32LE(ridge ? 1 : 256, 54);
+  tile.writeUInt32LE(5 * 257, 58);
+  let maximum = -Infinity;
+  for (let i = 0; i <= 256; i++) {
+    const fraction = ((ridgeRow ?? column) + i / 256) / 2 ** level;
+    let sample = fraction < 45 / 256 ? 100 : -49;
+    if (ridge) {
+      const lat =
+        (Math.atan(Math.sinh(Math.PI * (1 - 2 * fraction))) * 180) / Math.PI;
+      sample = 100 + 1050 * Math.max(0, 1 - Math.abs(lat - 33.865) / 0.012);
+    }
+    maximum = Math.max(maximum, sample);
+    tile[66 + 5 * i] = 3;
+    tile.writeFloatLE(sample, 67 + 5 * i);
+  }
+  tile.writeFloatLE(maximum, 62);
+  return tile;
+}
+
+for (const width of [1440, 375, 1920]) {
+  test(`direct SceneView opt-in, focus, attribution and recovery at ${width}px`, async ({
+    page,
+  }) => {
+    const ridge = width === 1920;
+    test.setTimeout(ridge ? 120000 : width === 375 ? 90000 : 60000);
+    const viewport = {
+      width,
+      height: ridge ? 950 : width === 375 ? 812 : 960,
+    };
+    await page.setViewportSize(viewport);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const headers = { "Access-Control-Allow-Origin": "*" };
+    let runtime = 0;
+    let tiles = 0;
+    let scenePath = "";
+    let topographic = false;
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (path.startsWith("/assets/SceneView-")) scenePath = path;
+      if (path.endsWith("/webmaps/arcgis/topographic/base")) topographic = true;
+    });
+    let denied = false;
+    await page.route("**/runtime.json", (r) => {
+      runtime++;
+      return r.fulfill({ json: { arcgisApiKey: "x".repeat(48) } });
+    });
+    await page.route("https://basemapstyles-api.arcgis.com/**", (r) =>
+      r.fulfill({
+        headers,
+        json: new URL(r.request().url()).pathname.endsWith("/self")
+          ? {}
+          : {
+              baseMap: { title: "Test map", baseMapLayers: [] },
+              spatialReference: { wkid: 3857 },
+            },
+      }),
+    );
+    const z = 20037508.342787;
+    const spatialReference = { wkid: 102100, latestWkid: 3857 };
+    await page.route("https://elevation3d.arcgis.com/**", (r) => {
+      const url = new URL(r.request().url());
+      expect(url.searchParams.has("token")).toBe(false);
+      if (url.pathname.includes("/tile/")) {
+        tiles++;
+        if (denied)
+          return r.fulfill({
+            status: 403,
+            headers,
+            json: { error: { code: 403, message: "Denied" } },
+          });
+        const [level, row, column] = url.pathname
+          .split("/tile/")[1]
+          .split("/")
+          .map(Number);
+        return r.fulfill({
+          headers,
+          contentType: "application/octet-stream",
+          body: elevationTile(level, column, ridge ? row : undefined),
+        });
+      }
+      return r.fulfill({
+        headers,
+        json: {
+          currentVersion: 11,
+          serviceDataType: "esriImageServiceDataTypeElevation",
+          capabilities: "Image,TilesOnly",
+          copyrightText: "Test terrain",
+          pixelType: "F32",
+          bandCount: 1,
+          spatialReference,
+          fullExtent: {
+            xmin: -z,
+            xmax: z,
+            ymin: -z,
+            ymax: z,
+            spatialReference,
+          },
+          tileInfo: {
+            rows: 256,
+            cols: 256,
+            dpi: 96,
+            format: "LERC",
+            origin: { x: -z, y: z },
+            spatialReference,
+            lods: Array.from({ length: 13 }, (_, level) => ({
+              level,
+              resolution: z / 128 / 2 ** level,
+              scale: 591657527.591555 / 2 ** level,
+            })),
+          },
+        },
+      });
+    });
+    const button = (name: string) =>
+      page.getByRole("button", { name, exact: true });
+    const scene = button("3D");
+    const pins = page.locator("[data-pin]");
+    const haze = page.locator(".stationHaze");
+    const note = page.getByText(
+      "Terrain vertically exaggerated 6× for visualization.",
+    );
+    await page.goto("/");
+    await expect(note).toHaveCount(0);
+    const readings = await page.locator(".rank").allTextContents();
+    await expect(scene).toHaveCSS("animation-name", "none");
+    await expect(scene).toHaveCSS("background-color", "rgb(255, 242, 217)");
+    await expect(haze).toHaveCount(6);
+    expect([runtime, tiles]).toEqual([0, 0]);
+    if (ridge) await button("Expand map").click();
+    expect(scenePath).toBe("");
+    await scene.press("Enter");
+    await expect(scene).toHaveCSS("background-color", "rgb(7, 100, 83)");
+    await expect(button("Reset north")).toBeVisible({ timeout: 30000 });
+    await expect(note).toBeVisible();
+    expect(await page.locator(".rank").allTextContents()).toEqual(readings);
+    await expect(
+      page.locator(".arcHost").getByText(/Esri/i).first(),
+    ).toBeVisible();
+    await expect(page.locator(".arcHost")).toContainText("Test terrain");
+    expect(topographic).toBe(true);
+    await expect(page.getByText("Test terrain", { exact: false })).toHaveCount(
+      1,
+    );
+    await expect(page.locator(".arcTools")).toHaveCount(1);
+    await expect(pins).toHaveCount(6);
+    expect(tiles).toBeGreaterThan(0);
+    // Inspect the active SDK view through its public registry, without a test
+    // hook in the app. Project the snapshot locations independently of arc.ts.
+    const sites: { aqs: string; name: string; lat: string; lon: string }[] = (
+      await (await page.request.get("/snapshot.json")).json()
+    ).monitoring.sites;
+    const checkSurface = (visible = sites) =>
+      expect
+        .poll(() =>
+          page.evaluate(
+            async ({ scenePath, sites }) => {
+              const { default: SceneView } = await import(scenePath);
+              const view = SceneView.views.at(0);
+              const ground = view.map.ground.layers;
+              const samples = sites.map(({ aqs, lat, lon }) => {
+                const point = view.center.clone();
+                point.longitude = +lon;
+                point.latitude = +lat;
+                const anchor =
+                  view.groundView.elevationSampler.queryElevation(point);
+                const screen = view.toScreen(anchor);
+                const dot = document.querySelector(
+                  `[data-pin="${aqs}"] circle:not([fill=none])`,
+                );
+                const leader = Array.from(
+                  document.querySelectorAll<SVGLineElement>(".overlay line"),
+                ).find(
+                  (line) =>
+                    Math.hypot(
+                      line.x1.baseVal.value - screen.x,
+                      line.y1.baseVal.value - screen.y,
+                    ) < 1,
+                );
+                const badge = dot?.parentElement
+                  ?.querySelector("rect")
+                  ?.getBBox();
+                return {
+                  z: Math.round(anchor.z),
+                  connected:
+                    !!leader &&
+                    !!badge &&
+                    Math.abs(
+                      leader.x2.baseVal.value - badge.x - badge.width / 2,
+                    ) < 1 &&
+                    Math.abs(
+                      leader.y2.baseVal.value - badge.y - badge.height / 2,
+                    ) < 1,
+                  aligned:
+                    !!dot &&
+                    Math.hypot(
+                      Number(dot.getAttribute("cx")) - screen.x,
+                      Number(dot.getAttribute("cy")) - screen.y,
+                    ) < 1,
+                };
+              });
+              return {
+                count: ground.length,
+                type: ground.at(0).type,
+                samples,
+                ready:
+                  view.stationary &&
+                  !view.groundView.updating &&
+                  view.width === view.container.clientWidth &&
+                  view.height === view.container.clientHeight,
+              };
+            },
+            { scenePath, sites: visible },
+          ),
+        )
+        .toEqual({
+          count: 1,
+          type: "base-elevation",
+          ready: true,
+          samples: visible.map(({ lon }) => ({
+            z: ridge || +lon < -116.71875 ? 600 : -294,
+            aligned: true,
+            connected: true,
+          })),
+        });
+    const checkOverview = async () => {
+      await expect(pins).toHaveCount(6);
+      await checkSurface();
+      const clear = await page.locator(".overlay").evaluate((svg) => {
+        const area = svg.getBoundingClientRect();
+        const boxes = Array.from(svg.querySelectorAll(".badge"), (el) =>
+          el.getBoundingClientRect(),
+        );
+        return (
+          document.documentElement.scrollWidth === innerWidth &&
+          boxes.every(
+            (a, i) =>
+              a.left >= area.left &&
+              a.right <= area.right &&
+              a.top >= area.top + 50 &&
+              a.bottom <= area.bottom - 82 &&
+              boxes
+                .slice(i + 1)
+                .every(
+                  (b) =>
+                    a.right <= b.left ||
+                    b.right <= a.left ||
+                    a.bottom <= b.top ||
+                    b.bottom <= a.top,
+                ),
+          )
+        );
+      });
+      expect(clear).toBe(true);
+    };
+    await checkOverview();
+    const banning = sites.filter((site) => site.name === "Banning");
+    const banningHaze = page.locator(`#haze-${banning[0].aqs}`);
+    await expect(button("Banning, 21.8")).toBeVisible();
+    await expect(banningHaze).toHaveCount(1);
+    await expect(haze).toHaveCount(6);
+    await page.locator(".atlas").screenshot({
+      path: `../.cache/public-review/${width}-synthetic-scene.png`,
+    });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+    if (ridge) {
+      // Recreate the old viewing angle. The foreground ridge must hide the
+      // entire symbol during free navigation, even though it is in frame.
+      const blocked = await page.evaluate(
+        async ({ path, site }) => {
+          const { default: SceneView } = await import(path);
+          const view = SceneView.views.at(0);
+          await view.goTo(
+            { target: view.center, tilt: 52, scale: view.scale },
+            { animate: false },
+          );
+          const point = view.center.clone();
+          point.longitude = +site.lon;
+          point.latitude = +site.lat;
+          const anchor = view.groundView.elevationSampler.queryElevation(point);
+          const screen = view.toScreen(anchor);
+          const hit = view.toMap(screen);
+          return (
+            screen.x > 0 &&
+            screen.x < view.width &&
+            screen.y > 0 &&
+            screen.y < view.height &&
+            hit?.z > anchor.z
+          );
+        },
+        { path: scenePath, site: banning[0] },
+      );
+      expect(blocked).toBe(true);
+      await expect(button("Banning, 21.8")).toHaveCount(0);
+      await expect(pins).toHaveCount(5);
+      await expect(banningHaze).toHaveCount(0);
+      await expect(page.locator(".overlay line")).toHaveCount(5);
+      await page.keyboard.press("Escape");
+      await page.locator(".rank").filter({ hasText: "Banning" }).click();
+    } else {
+      await button("Banning, 21.8").press("Enter");
+    }
+    await expect(page.locator(".detail")).toContainText("Banning · 21.8 µg/m³");
+    await expect(page.locator(".detail")).toContainText("58 days of data");
+    await expect(pins).not.toHaveCount(6);
+    await checkSurface(banning);
+    await button("Reset extent").click();
+    await checkOverview();
+    await expect(button("Banning, 21.8")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await page.getByLabel("Measurement").selectOption("peak");
+    await expect(button("Banning, 100")).toBeVisible();
+    await checkOverview();
+    await page.getByLabel("Measurement").selectOption("mean");
+    await checkOverview();
+    const dots = () =>
+      pins.evaluateAll((groups) =>
+        groups.map((g) => {
+          const dot = g.querySelector("circle[fill]:not([fill=none])")!;
+          return [dot.getAttribute("cx"), dot.getAttribute("cy")];
+        }),
+      );
+    const before = await dots();
+    await button("Station haze").click();
+    await expect(haze).toHaveCount(0);
+    expect(await dots()).toEqual(before);
+    await page.evaluate(
+      async ({ path, ridge }) => {
+        const { default: SceneView } = await import(path);
+        const view = SceneView.views.at(0);
+        const target = view.center.clone();
+        target.x += 1000;
+        await view.goTo(
+          {
+            target,
+            heading: 8,
+            tilt: ridge ? 34 : 47,
+            scale: view.scale * 1.03,
+          },
+          { animate: false },
+        );
+      },
+      { path: scenePath, ridge },
+    );
+    await expect.poll(dots).not.toEqual(before);
+    await checkSurface();
+    await page
+      .getByRole("button", { name: /^Mira Loma,/ })
+      .locator(".badge")
+      .click();
+    await expect(page.locator(".rank[aria-pressed=true]")).toContainText(
+      "Mira Loma",
+    );
+    await expect(pins).not.toHaveCount(6);
+    await checkSurface(sites.filter((site) => site.name === "Mira Loma"));
+    await button("Reset north").click();
+    await button("Reset extent").click();
+    await expect(pins).toHaveCount(6);
+    await checkOverview();
+    await button("Expand map").click();
+    await expect(button("Close expanded map")).toBeVisible();
+    await checkOverview();
+    await page.setViewportSize(
+      width === 375
+        ? { width: 414, height: 896 }
+        : { width: ridge ? 1440 : 1920, height: 950 },
+    );
+    await checkOverview();
+    await button("Reset extent").click();
+    await checkOverview();
+    await page.setViewportSize(viewport);
+    if (ridge) {
+      await button("PM2.5").click();
+      await checkOverview();
+      await expect(button("Banning, unreported")).toBeVisible();
+      await button("PM10").click();
+    }
+    await page.keyboard.press("Escape");
+    await expect(button("Expand map")).toBeVisible();
+    await checkOverview();
+    await button("PM2.5").click();
+    await expect(button("PM2.5")).toHaveAttribute("aria-pressed", "true");
+    await checkOverview();
+    const unreported = button("Banning, unreported");
+    await expect(unreported).toContainText("Unreported");
+    await page.getByLabel("Measurement").selectOption("peak");
+    await expect(page.getByLabel("Measurement")).toHaveValue("peak");
+    await button("Station haze").click();
+    await expect(haze).toHaveCount(3);
+    await checkOverview();
+    await expect(unreported.locator("circle").first()).toHaveAttribute(
+      "fill",
+      "white",
+    );
+    await expect(banningHaze).toHaveCount(0);
+    await unreported.press("Enter");
+    await expect(page.locator(".detail")).toContainText("Banning · Unreported");
+    await expect(page.locator(".detail")).not.toContainText("Rank");
+    await expect(pins).not.toHaveCount(6);
+    await checkSurface(banning);
+    await expect(banningHaze).toHaveCount(0);
+    await button("Reset extent").click();
+    await checkOverview();
+    await expect(unreported).toHaveAttribute("aria-pressed", "true");
+    await page.locator(".missing").filter({ hasText: "Mecca" }).click();
+    await expect(page.locator(".detail")).toContainText("Mecca · Unreported");
+    await expect(pins).not.toHaveCount(6);
+    await checkSurface(sites.filter((site) => site.name === "Mecca"));
+    await expect(
+      page.getByRole("button", { name: "Mecca, unreported" }),
+    ).toBeVisible();
+    await expect(
+      page.locator(`#haze-${sites.find((s) => s.name === "Mecca")!.aqs}`),
+    ).toHaveCount(0);
+    expect(runtime).toBe(1);
+    await page
+      .locator(".arcHost canvas")
+      .first()
+      .dispatchEvent("webglcontextlost");
+    await expect(page.getByRole("alert")).toContainText("local locator");
+    await expect(page.locator(".arcHost")).toHaveCount(0);
+    await expect(note).toHaveCount(0);
+    await expect(page.locator(".detail")).toContainText("Mecca · Unreported");
+    await expect(scene).not.toHaveClass(/gold/);
+    await expect(button("2D")).toHaveAttribute("aria-pressed", "true");
+    if (width === 375) {
+      denied = true;
+      const previous = tiles;
+      await button("Retry ArcGIS").click();
+      await expect(page.getByRole("alert")).toContainText("3D", {
+        timeout: 15000,
+      });
+      expect(tiles).toBeGreaterThan(previous);
+      expect(runtime).toBe(2);
+      await expect(pins).toHaveCount(6);
+      await expect(page.locator(".detail")).toContainText("Mecca · Unreported");
+      denied = false;
+      await button("Retry ArcGIS").click();
+      await expect(button("Reset north")).toBeVisible({ timeout: 30000 });
+      await checkSurface();
+      await expect(note).toBeVisible();
+      await expect(haze).toHaveCount(3);
+      await expect(page.locator(".detail")).toContainText("Mecca · Unreported");
+    }
+  });
+}
