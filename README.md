@@ -6,6 +6,22 @@
 
 Explore **2023 air quality in Riverside County, California** on an interactive ArcGIS 3D map. Compare PM₁₀ and PM₂.₅ readings across monitoring stations, then investigate how road type and traffic shape the county’s estimated dust emissions.
 
+<p align="center">
+  <a href="https://13.184.127.99/">
+    <img
+      src="docs/images/ceii-dashboard.png"
+      alt="CEII interactive ArcGIS 3D map showing PM10 monitoring stations, terrain and relative particulate matter concentrations across Riverside County, California"
+      width="100%"
+    >
+  </a>
+</p>
+
+<p align="center">
+  <em>
+    Riverside County, California · 2023 PM₁₀ monitoring observations ·
+    ArcGIS 3D terrain with 6× vertical exaggeration
+  </em>
+</p>
 ## Explore the stations in 3D
 
 1. Open [Overview](https://13.184.127.99/) and select **3D**. Expand the map and rotate the terrain to see where the six monitors sit relative to mountains and valleys.
@@ -14,10 +30,10 @@ Explore **2023 air quality in Riverside County, California** on an interactive A
 
 ### PM₁₀ rankings among six stations
 
-| Station | [Annual average PM₁₀](https://13.184.127.99/) | [Highest 24-hour average PM₁₀](https://13.184.127.99/?metric=peak) | Days reported |
-| --- | ---: | ---: | ---: |
-| Mecca | 44.0 µg/m³ · 1st | 306 µg/m³ · 1st | 360 |
-| Lake Elsinore | 20.8 µg/m³ · 6th | 186 µg/m³ · 2nd | 362 |
+| Station       | [Annual average PM₁₀](https://13.184.127.99/) | [Highest 24-hour average PM₁₀](https://13.184.127.99/?metric=peak) | Days reported |
+| ------------- | --------------------------------------------: | -----------------------------------------------------------------: | ------------: |
+| Mecca         |                              44.0 µg/m³ · 1st |                                                    306 µg/m³ · 1st |           360 |
+| Lake Elsinore |                              20.8 µg/m³ · 6th |                                                    186 µg/m³ · 2nd |           362 |
 
 Each station’s highest reading can fall on a different day. Check coverage when comparing sites. For example, Banning reported only 58 days of PM₁₀ measurements.
 
