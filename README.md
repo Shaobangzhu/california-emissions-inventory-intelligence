@@ -6,22 +6,10 @@
 
 Explore **2023 air quality in Riverside County, California** on an interactive ArcGIS 3D map. Compare PM₁₀ and PM₂.₅ readings across monitoring stations, then investigate how road type and traffic shape the county’s estimated dust emissions.
 
-<p align="center">
-  <a href="https://13.184.127.99/">
-    <img
-      src="docs/images/ceii-dashboard.png"
-      alt="CEII interactive ArcGIS 3D map showing PM10 monitoring stations, terrain and relative particulate matter concentrations across Riverside County, California"
-      width="100%"
-    >
-  </a>
-</p>
+[![CEII — Interactive ArcGIS 3D Air Quality Dashboard](./docs/images/ceii-dashboard.png)](https://13.184.127.99/)
 
-<p align="center">
-  <em>
-    Riverside County, California · 2023 PM₁₀ monitoring observations ·
-    ArcGIS 3D terrain with 6× vertical exaggeration
-  </em>
-</p>
+_Riverside County, California · 2023 PM₁₀ monitoring observations · ArcGIS 3D terrain with 6× vertical exaggeration_
+
 ## Explore the stations in 3D
 
 1. Open [Overview](https://13.184.127.99/) and select **3D**. Expand the map and rotate the terrain to see where the six monitors sit relative to mountains and valleys.
