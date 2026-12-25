@@ -2,28 +2,46 @@
 
 # California Emissions Inventory Intelligence
 
-**Riverside County, California · 2023** · [Open the live demo](https://13.184.127.99/) · [See the calculation](https://13.184.127.99/method) · [Review the data checks](https://13.184.127.99/checks)
+**[Open the live demo](https://13.184.127.99/)** · [What’s new in v1.1.0](https://github.com/Shaobangzhu/california-emissions-inventory-intelligence/releases/tag/v1.1.0) · [Local setup](#fresh-development-setup)
 
-Local roads accounted for **7% of vehicle miles traveled** in Riverside County. Using CARB’s published emission factors, they accounted for **53.2% of modeled PM10 from paved road dust**. Why such a large share? The model assigns local roads a higher silt loading, which increases estimated dust emissions per mile.
+Explore **2023 air quality in Riverside County, California** on an interactive ArcGIS 3D map. Compare PM₁₀ and PM₂.₅ readings across monitoring stations, then investigate how road type and traffic shape the county’s estimated dust emissions.
 
-## Explore the evidence
+## Explore the stations in 3D
 
-| Question | Where to look |
-| --- | --- |
-| Where were particle concentrations highest? | [Overview](https://13.184.127.99/) · Select **Explore in ArcGIS** and compare stations. Mecca had the highest reported annual PM10 mean among the six sites (44.0 µg/m³). Check the days of coverage before comparing sites. |
-| Which roads contributed the most dust? | [Road dust](https://13.184.127.99/road-dust) · Compare travel and emissions shares. Local roads contributed 4,289 of the estimated 8,064 US short tons of PM10. |
-| How was the estimate calculated? | [How it works](https://13.184.127.99/method) · Follow vehicle miles through the published-factor calculation, then vary one input in the separate engineering model. |
-| What can a county total hide? | [Data checks](https://13.184.127.99/checks) · Modeled PM10 was 0.39% above the sum of printed regional totals. Two regional differences (−14.63% and +19.77%) partly offset each other. |
-| Can I trace the numbers? | [Sources](https://13.184.127.99/sources) · Review the monitoring records, method editions and limits on interpretation. |
+1. Open [Overview](https://13.184.127.99/) and select **3D**. Expand the map and rotate the terrain to see where the six monitors sit relative to mountains and valleys.
+2. Select **Lake Elsinore** on the map or in the ranking. Switch from **Annual average** to **Highest day**. The station moves from **6th to 2nd** for PM₁₀.
+3. Switch to **PM₂.₅**. Three stations reported values. Hollow markers show where PM₂.₅ data are missing. Toggle **Station haze** to compare the readings against the terrain.
 
-**Reading the map.** Stations measure particles in ambient air (µg/m³) from many sources. The inventory estimates annual emissions from paved road dust (US short tons/year). The map cannot tell us how much of a station’s reading came from road dust. PM2.5 is included in PM10, so the two estimates should never be added.
+### PM₁₀ rankings among six stations
 
-## Current scope
+| Station | [Annual average PM₁₀](https://13.184.127.99/) | [Highest 24-hour average PM₁₀](https://13.184.127.99/?metric=peak) | Days reported |
+| --- | ---: | ---: | ---: |
+| Mecca | 44.0 µg/m³ · 1st | 306 µg/m³ · 1st | 360 |
+| Lake Elsinore | 20.8 µg/m³ · 6th | 186 µg/m³ · 2nd | 362 |
 
-CEII is an independent research project with no agency affiliation or endorsement. V1 covers one county, one year and one modeled source category. The [scientific validation](docs/scientific-validation.md) documents the comparison with CARB’s printed values and the remaining uncertainties.
+Each station’s highest reading can fall on a different day. Check coverage when comparing sites. For example, Banning reported only 58 days of PM₁₀ measurements.
 
+[Compare PM₂.₅ annual averages](https://13.184.127.99/?pm=fine) · [Compare PM₂.₅ daily peaks](https://13.184.127.99/?pm=fine&metric=peak) · [Trace the monitoring records](https://13.184.127.99/sources)
+
+**Reading the map.** Terrain heights are exaggerated **6×** for visibility. Colors and haze compare station readings within the selected pollutant and statistic. They do not show pollution spreading between stations. The measurements include particles from many sources.
+
+## Which roads contribute the most dust?
+
+Local roads carried **7% of vehicle miles traveled** but accounted for **53.2% of modeled PM₁₀ from paved road dust** in Riverside County. The model assigns local roads a higher silt loading, which increases estimated dust emissions per mile.
+
+- [Road dust](https://13.184.127.99/road-dust) compares travel and emissions shares. Local roads contributed 4,289 of the estimated 8,064 US short tons of PM₁₀ in 2023.
+- [How it works](https://13.184.127.99/method) follows vehicle miles through the calculation using CARB’s published emission factors. A separate engineering model lets you vary one input at a time.
+- The [data checks](https://13.184.127.99/checks) illustrate why county totals can hide regional differences. The modeled county estimate was 0.39% above the sum of printed regional totals, while two regional differences (−14.63% and +19.77%) partly offset each other.
+
+The inventory estimates annual emissions in US short tons. It cannot determine how much road dust contributed to a station’s measured concentration in µg/m³. PM₂.₅ is included in PM₁₀, so adding the estimates would double-count fine particles.
+
+## How CEII works
+
+- **Interactive map** · React and TypeScript load the ArcGIS Maps SDK for JavaScript on demand. The [map implementation](apps/web/src/arc.ts) uses `MapView` for 2D and `SceneView` for 3D. A [custom elevation layer](apps/web/src/terrain.ts) scales valid terrain samples while preserving missing values. [Station markers](apps/web/src/StationMarks.tsx) stay anchored to the rendered terrain as the camera moves.
 - **Research workflow** · Python prepares the data, PostgreSQL checks and aggregates it, and a read-only [FastAPI service](docs/api.md) supports private review.
-- **Public demo** · React, TypeScript and the ArcGIS Maps SDK for JavaScript present a reviewed snapshot. Nginx serves the Dockerized site over HTTPS on AWS Lightsail. The public site has no connection to the research API or database.
+- **Public demo** · Nginx serves a reviewed snapshot and the web application over HTTPS from Docker on AWS Lightsail. The public site has no connection to the research API or database.
+
+CEII is an independent research project with no agency affiliation or endorsement. It covers one county, one year and one modeled source category. The [scientific validation](docs/scientific-validation.md) documents the comparison with CARB’s printed values and the remaining uncertainties.
 
 [Source registry](data/README.md) · [Feasibility review](research/scientific-data-feasibility.md) · [Explorer guide](docs/explorer.md) · [Architecture](docs/architecture.md) · [QA checklist](docs/qa.md) · [Foundation checks](reports/foundation.md)
 
