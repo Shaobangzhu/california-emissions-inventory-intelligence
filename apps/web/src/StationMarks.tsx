@@ -1,27 +1,40 @@
 import type { Point } from "./ranking";
+import type { Stream } from "./wind";
 
 export type Frame = {
   w: number;
   h: number;
-  positions: { x: number; y: number; aqs: string }[];
+  streams?: Stream[];
+  moving?: boolean;
+  positions: {
+    x: number;
+    y: number;
+    aqs: string;
+    lean?: { x: number; y: number; speed: number };
+  }[];
 };
 
-type Pin = Point & { x: number; y: number };
+type Pin = Point & Frame["positions"][number];
 type Label = { bx: number; by: number; width: number };
 
 const HAZE_WIDTH = 1.2;
 const HAZE_HEIGHT = 1.3;
 const HAZE_CORE_PX = 64;
+const MAX_LEAN_PX = 17;
 
 function sceneHazeScale(pin: Pin, pins: Pin[], scale: number) {
   // Narrow the soft cores of neighboring readings before they blend together.
   let width = HAZE_WIDTH * scale;
+  let nearest = Infinity;
   for (const other of pins) {
     if (other === pin || other.relative === null) continue;
     const gap = Math.hypot(other.x - pin.x, other.y - pin.y);
+    nearest = Math.min(nearest, gap);
     width = Math.min(width, Math.max(0.3, gap / HAZE_CORE_PX));
   }
-  return `${width} ${Math.min(HAZE_HEIGHT * scale, 2 * width)}`;
+  const height = Math.min(HAZE_HEIGHT * scale, 2 * width);
+  const limit = Math.min(MAX_LEAN_PX * scale, nearest * 0.2);
+  return { width, height, limit };
 }
 
 // Try a small set of screen-space offsets. Keep the anchors at the monitors,
@@ -134,7 +147,9 @@ export function StationMarks({
     .filter(
       ({ x, y }) => x >= 0 && x <= w && y >= 0 && y <= h - (locator ? 0 : 32),
     )
-    .map(({ x, y, aqs }) => ({
+    .map(({ x, y, aqs, lean }) => ({
+      lean,
+      aqs,
       ...points.find((p) => p.site.aqs === aqs)!,
       x,
       y,
@@ -148,7 +163,18 @@ export function StationMarks({
           const { site, x, y, relative, color } = pin;
           if (relative === null) return null;
           const id = "haze-" + site.aqs;
-          const size = scene ? sceneHazeScale(pin, visible, scale) : scale;
+          const size = scene ? sceneHazeScale(pin, visible, scale) : undefined;
+          // Undo the nonuniform SVG scale so the offset follows the projected
+          // direction in CSS pixels. The rotated wisp keeps its own local axes.
+          function shift(fraction: number) {
+            const { lean } = pin;
+            if (!size || !lean) return;
+            const strength = Math.min(1, 0.65 + 0.035 * lean.speed);
+            const px = size.limit * strength * fraction;
+            return {
+              transform: `translate(${(lean.x * px) / size.width}px, ${(lean.y * px) / size.height}px)`,
+            };
+          }
           return (
             <g
               key={id}
@@ -156,7 +182,7 @@ export function StationMarks({
               aria-hidden="true"
               pointerEvents="none"
               opacity={scene ? 0.46 + 0.26 * relative : 0.34 + 0.36 * relative}
-              transform={`translate(${x} ${y}) scale(${size})`}
+              transform={`translate(${x} ${y}) scale(${size ? size.width + " " + size.height : scale})`}
               fill={`url(#${id})`}
             >
               <radialGradient id={id} fx="43%" fy="58%">
@@ -166,15 +192,21 @@ export function StationMarks({
                 <stop offset="1" stopColor={color} stopOpacity="0" />
               </radialGradient>
               <ellipse cy="-12" rx="39" ry="25" opacity="0.72" />
-              <ellipse cx="-16" cy="-29" rx="32" ry="26" opacity="0.68" />
-              <ellipse
-                cx="17"
-                cy="-24"
-                rx="39"
-                ry="23"
-                transform="rotate(-12)"
-              />
-              <ellipse cx="6" cy="-43" rx="25" ry="21" opacity="0.48" />
+              <g style={shift(0.25)}>
+                <ellipse cx="-16" cy="-29" rx="32" ry="26" opacity="0.68" />
+              </g>
+              <g style={shift(0.55)}>
+                <ellipse
+                  cx="17"
+                  cy="-24"
+                  rx="39"
+                  ry="23"
+                  transform="rotate(-12)"
+                />
+              </g>
+              <g style={shift(1)}>
+                <ellipse cx="6" cy="-43" rx="25" ry="21" opacity="0.48" />
+              </g>
             </g>
           );
         })}

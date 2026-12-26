@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import { Bridge } from "./Inventory";
 import { airLoad, useData } from "./data";
 import { Bar, fmt, Go, Pending, pm, Switch, Title, useSize } from "./ui";
+import { loadWind, type Wind } from "./wind";
 import { MapPanel, type Surface } from "./MapPanel";
 import { rank, palette, type MarkerSite } from "./ranking";
 import type { Air } from "./contracts";
@@ -44,6 +45,26 @@ export function Monitoring({
   const [surface, show] = useState<Surface>("locator");
   const previous2D = useRef<"locator" | "map">("locator");
   const [failed, setFailed] = useState<Surface>();
+  const [wind, setWind] = useState<Wind | "loading" | "failed">();
+  const request = useRef<AbortController | null>(null);
+  useEffect(() => () => request.current?.abort(), []);
+  function stopWind() {
+    request.current?.abort();
+    setWind(undefined);
+  }
+  function toggleWind() {
+    if (wind && wind !== "failed") return stopWind();
+    const controller = new AbortController();
+    request.current = controller;
+    setWind("loading");
+    void loadWind(controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) setWind(data);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setWind("failed");
+      });
+  }
   const [haze, setHaze] = useState(true);
   const [expanded, expand] = useState(false);
   const expandButton = useRef<HTMLButtonElement>(null);
@@ -55,6 +76,7 @@ export function Monitoring({
   function open(next: Surface) {
     if (surface !== "scene") previous2D.current = surface;
     setFailed(undefined);
+    stopWind();
     show(next);
   }
   useEffect(() => {
@@ -167,6 +189,24 @@ export function Monitoring({
               Station haze
               <span aria-hidden="true" />
             </button>
+            {surface === "scene" && (
+              <button
+                className="hazeToggle windToggle"
+                aria-pressed={!!wind && wind !== "failed"}
+                onClick={toggleWind}
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path d="M3 7h7M2 12h20m-5-5 5 5-5 5M5 17h6" />
+                </svg>
+                Santa Ana Winds
+                <span aria-hidden="true" />
+              </button>
+            )}
             <ModeSwitch
               scene={surface === "scene"}
               change={(scene) => open(scene ? "scene" : previous2D.current)}
@@ -218,7 +258,9 @@ export function Monitoring({
               boundary={data.boundary}
               surface={surface}
               haze={haze}
+              wind={typeof wind === "object" ? wind : undefined}
               fail={() => {
+                stopWind();
                 show("locator");
                 setFailed(surface);
               }}
@@ -246,9 +288,52 @@ export function Monitoring({
                 {missing.length > 0 && " · ○ Unreported"}
               </span>
               <span>South Coast AQMD</span>
-              <span className="hazeNote">
-                Haze compares station readings. No pollution spread is modeled.
-              </span>
+              {wind && (
+                <span className="windNote" role="status">
+                  {typeof wind === "string" ? (
+                    <>
+                      {wind === "loading"
+                        ? "Loading historical wind…"
+                        : "Wind unavailable. Select Santa Ana Winds to retry."}
+                      <br />
+                      {haze && "Haze compares station readings. "}No pollutant
+                      dispersion is modeled.
+                    </>
+                  ) : (
+                    <>
+                      <strong>Santa Ana Winds · Oct 30, 2023, 8 AM PDT</strong>
+                      {" · "}
+                      <a
+                        href="https://rapidrefresh.noaa.gov/hrrr/"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        NOAA HRRR
+                      </a>{" "}
+                      historical analysis · 10 m above ground · 3 km grid ·{" "}
+                      <a
+                        href="https://www.weather.gov/media/sgx/documents/weatherhistory.pdf#page=175"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        NWS event
+                      </a>
+                      <br />
+                      Arrows point downwind. Pulses compare modeled wind speeds
+                      without a travel time scale. 2023 PM summaries do not
+                      describe this hour.
+                      {haze && " Haze tilt is illustrative."} No pollutant
+                      dispersion is modeled.
+                    </>
+                  )}
+                </span>
+              )}
+              {!wind && (
+                <span className="hazeNote">
+                  Haze compares station readings. No pollution spread is
+                  modeled.
+                </span>
+              )}
               {surface === "scene" && (
                 <span>
                   Terrain vertically exaggerated 6× for visualization.

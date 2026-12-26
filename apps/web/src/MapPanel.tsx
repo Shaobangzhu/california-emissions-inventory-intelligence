@@ -9,6 +9,7 @@ type Props = {
   selected: string;
   surface: Surface;
   haze: boolean;
+  wind?: import("./wind").Wind;
   focus?: { id: string };
   fail: () => void;
 };
@@ -57,6 +58,11 @@ function Arc(props: Props) {
   const [frame, project] = useState<Frame>();
   const current = useRef(props);
   const focused = useRef(props.focus);
+  useEffect(() => {
+    if (!session || !props.wind) return;
+    session.setWind(props.wind);
+    return () => session.setWind(undefined);
+  }, [session, props.wind]);
   useEffect(() => {
     current.current = props;
     if (!session) return;
@@ -109,9 +115,87 @@ function Arc(props: Props) {
     <div className="canvas">
       <div ref={host} className="arcHost" />
       {session && frame && (
-        <svg className="overlay" role="group" aria-label="Monitoring stations">
+        <svg
+          className="overlay"
+          data-moving={frame.moving}
+          role="group"
+          aria-label="Monitoring stations"
+        >
+          {props.wind && frame.streams && (
+            <g
+              className="windFlow"
+              aria-hidden="true"
+              pointerEvents="none"
+              fill="none"
+            >
+              <defs>
+                <marker
+                  id="flowTip"
+                  markerWidth="7"
+                  markerHeight="7"
+                  refX="5"
+                  refY="3"
+                  orient="auto"
+                  markerUnits="userSpaceOnUse"
+                >
+                  <path d="M0 0L6 3L0 6L1.7 3Z" fill="#245c78" />
+                </marker>
+              </defs>
+              {frame.streams.map(({ id, path, duration }) => {
+                // A stable phase per seed keeps surviving paths out of sync.
+                const phase = (id * 0.618) % 1;
+                const timing = (lag: number) => ({
+                  animationDuration: duration + "s",
+                  animationDelay: -(1 + phase - lag) * duration + "s",
+                });
+                return (
+                  <g key={id}>
+                    <path
+                      d={path}
+                      stroke="white"
+                      strokeWidth="3"
+                      opacity=".48"
+                    />
+                    <path
+                      d={path}
+                      className="windBase"
+                      stroke="#397fa3"
+                      strokeWidth="1.25"
+                      markerEnd="url(#flowTip)"
+                      opacity=".52"
+                    />
+                    <path
+                      d={path}
+                      pathLength="100"
+                      className="windPulse"
+                      stroke="#8ccde3"
+                      strokeWidth="1.65"
+                      opacity=".8"
+                      strokeDasharray="19 81"
+                      style={timing(0.17)}
+                    />
+                    <path
+                      d={path}
+                      pathLength="100"
+                      className="windPulse"
+                      stroke="#126f9b"
+                      strokeWidth="2.25"
+                      opacity=".92"
+                      strokeDasharray="12 88"
+                      style={timing(0)}
+                    />
+                  </g>
+                );
+              })}
+            </g>
+          )}
           <StationMarks {...props} frame={frame} />
         </svg>
+      )}
+      {props.wind && frame?.streams?.length === 0 && (
+        <span className="windEmpty" role="status">
+          No wind lines here · Try Reset extent
+        </span>
       )}
       {!session ? (
         <div className="notice" role="status">

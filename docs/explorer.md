@@ -18,6 +18,8 @@ A higher concentration at a monitor describes that site over its available days.
 
 ## Map and comparison scales
 
+In **3D**, turn on **Santa Ana Winds** for one historical [NOAA HRRR analysis](santa-ana.md). Arrows point downwind and pulse speed compares modeled wind strength. The 2023 PM summaries cannot describe that hour. **Station haze** works independently. With both switches on, the wisps lean downwind at reported stations. No pollutant dispersion is modeled. Reduced motion keeps the arrows and removes the pulses and haze transitions.
+
 The local SVG uses longitude scaled by the cosine of the extent midpoint latitude and north-up latitude. Fit either the station extent or the simplified Census ring. Labels move independently of points. See [coordinate checks](../data/README.md#fields-and-qualifications). Markers and the ranked list share one selection. Users can select by keyboard, change extent, zoom, pan or reset without dragging.
 
 Reported bars run from zero to the highest reported value. Color uses the nearest of five equally spaced steps across the reported range. Equal values share color and rank, with ties ordered by AQS ID and rank equal to one plus the number above. A single or constant value uses one color. Zero stays labeled even with a zero-width bar. Hollow symbols and a separate list identify unreported sites. No estimate fills a blank. Color is relative within the current selection. Road bars run from zero to the larger of 60% and the largest share. Scenario bars run from zero to 105% of the larger mass. Signed comparisons use a common absolute scale around zero.
