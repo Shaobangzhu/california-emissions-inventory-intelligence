@@ -7,6 +7,8 @@ import { type Site, stations } from "./contracts";
 import { Conflict, download, Reader, select } from "./api";
 import { signed } from "./ui";
 import { MapPanel } from "./MapPanel";
+import type { Frame } from "./StationMarks";
+import * as wind from "./wind";
 import { StrictMode } from "react";
 import { Monitoring, Overview } from "./Overview";
 
@@ -72,6 +74,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
@@ -390,4 +393,229 @@ it("bounds stalled 3D initialization and waits for an explicit retry", async () 
   } finally {
     vi.useRealTimers();
   }
+});
+
+it("keeps wind opt-in and recovers independently from a missing or changed field", async () => {
+  sdk.mount.mockResolvedValue({ update: vi.fn(), setWind: vi.fn() });
+  const { user, button } = monitoring();
+  const name = "Santa Ana Winds";
+  expect(screen.queryByRole("button", { name })).toBeNull();
+  await user.click(button("3D"));
+  await screen.findByRole("button", { name: "Reset north" });
+  expect(fetchMock).not.toHaveBeenCalled();
+  expect(button(name).getAttribute("aria-pressed")).toBe("false");
+  fetchMock
+    .mockResolvedValueOnce(new Response(null, { status: 404 }))
+    .mockResolvedValueOnce(new Response("{}"));
+  for (let i = 0; i < 2; i++) {
+    await user.click(button(name));
+    expect(await screen.findByText(/Wind unavailable/)).toBeTruthy();
+    expect(button("Station haze").getAttribute("aria-pressed")).toBe("true");
+    expect(button(name).getAttribute("aria-pressed")).toBe("false");
+  }
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  await user.click(button("2D"));
+  expect(screen.queryByRole("button", { name })).toBeNull();
+  expect(screen.queryByText(/Wind unavailable/)).toBeNull();
+});
+
+const field: wind.Wind = {
+  west: -118,
+  south: 33,
+  step: 2,
+  width: 2,
+  height: 2,
+  uvCms: [500, 0, 500, 0, 500, 0, 500, 0],
+};
+
+it("leans only reported wisps in screen pixels without changing station readings or anchors", async () => {
+  const load = vi.spyOn(wind, "loadWind").mockResolvedValue(field);
+  const reset = vi.fn();
+  let width = 840;
+  const draw = (project: (frame: Frame) => void, enabled: boolean) =>
+    project({
+      w: width,
+      h: 400,
+      positions: sites.map(({ aqs }, i) => ({
+        aqs,
+        x: i === 0 ? 70 : i === 1 ? 100 : 150 * i,
+        y: 200,
+        lean: enabled
+          ? {
+              x: i === 0 ? -1 : i === 2 ? 0 : 1,
+              y: i === 2 ? -1 : 0,
+              speed: 12,
+            }
+          : undefined,
+      })),
+      streams: enabled
+        ? [{ id: 1, path: "M100 200L200 200", duration: 2 }]
+        : undefined,
+    });
+  sdk.mount.mockImplementation(
+    async (_host, _points, _choose, _signal, _fail, _key, _scene, project) => {
+      draw(project, false);
+      return {
+        reset,
+        update: vi.fn(),
+        setWind: (w?: wind.Wind) => draw(project, !!w),
+      };
+    },
+  );
+  const { user, button, container, unmount } = monitoring();
+  await user.click(button("3D"));
+  await screen.findByRole("button", { name: "Reset north" });
+  const toggle = button("Santa Ana Winds");
+  const haze = () => Array.from(container.querySelectorAll(".stationHaze"));
+  const ranks = () => container.querySelector(".ranking")?.innerHTML;
+  const pins = () =>
+    Array.from(container.querySelectorAll("[data-pin]"), (p) => p.outerHTML);
+  const symbols = () =>
+    haze().map((g) => [
+      g.getAttribute("transform"),
+      g.getAttribute("opacity"),
+      g.querySelector("radialGradient")?.outerHTML,
+      ...Array.from(g.querySelectorAll("ellipse"), (el) => el.outerHTML),
+    ]);
+  const baseline = { ranks: ranks(), pins: pins(), symbols: symbols() };
+  expect(
+    Array.from(
+      container.querySelectorAll(".stationHaze:first-of-type ellipse"),
+      (el) => el.getAttribute("cy"),
+    ),
+  ).toEqual(["-12", "-29", "-24", "-43"]);
+  expect(container.querySelector(".stationHaze [style]")).toBeNull();
+  toggle.focus();
+  await user.keyboard("{Enter}");
+  await screen.findByText(/Santa Ana Winds · Oct 30, 2023, 8 AM PDT/);
+  expect(toggle.getAttribute("aria-pressed")).toBe("true");
+  expect(container.querySelector(".windNote")?.textContent).toContain(
+    "No pollutant dispersion is modeled",
+  );
+  expect(container.querySelector(".windNote")?.textContent).toContain(
+    "do not describe this hour",
+  );
+  expect(container.querySelector(".windNote")?.textContent).toContain(
+    "without a travel time scale",
+  );
+  expect(
+    screen.getByRole("link", { name: "NOAA HRRR" }).getAttribute("href"),
+  ).toBe("https://rapidrefresh.noaa.gov/hrrr/");
+  expect(
+    screen.getByRole("link", { name: "NWS event" }).getAttribute("href"),
+  ).toContain("weather.gov/media/sgx/documents/weatherhistory.pdf#page=175");
+  expect(symbols()).toEqual(baseline.symbols);
+  expect(pins()).toEqual(baseline.pins);
+  expect(ranks()).toBe(baseline.ranks);
+  function offsets(index: number) {
+    const g = haze()[index];
+    if (!g) throw Error("Missing haze");
+    const [sx = 1, sy = 1] =
+      g
+        .getAttribute("transform")
+        ?.split("scale(")[1]
+        ?.split(")")[0]
+        ?.split(" ")
+        .map(Number) ?? [];
+    return Array.from(g.querySelectorAll("g"), (wisp) => {
+      const [dx = 0, dy = 0] =
+        wisp.style.transform.match(/-?[\d.]+/g)?.map(Number) ?? [];
+      return [dx * sx, dy * sy];
+    });
+  }
+  expect(offsets(0)).toEqual([
+    [-1.5, 0],
+    [expect.closeTo(-3.3), 0],
+    [-6, 0],
+  ]);
+  expect(offsets(1).at(-1)?.[0]).toBeCloseTo(6);
+  expect(offsets(2).at(-1)?.[1]).toBeCloseTo(-17);
+  expect(offsets(3).at(-1)?.[0]).toBeCloseTo(17);
+  const pulse = container.querySelector(".windPulse");
+  expect(pulse).toBeTruthy();
+  await user.click(button("Expand map"));
+  await user.click(button("Reset extent"));
+  expect(reset).toHaveBeenCalledOnce();
+  await user.click(button("Close expanded map"));
+  await user.click(button("Station haze"));
+  expect(haze()).toHaveLength(0);
+  expect(container.querySelector(".windNote")?.textContent).not.toContain(
+    "Haze",
+  );
+  await user.click(button("PM2.5"));
+  await user.selectOptions(screen.getByLabelText("Measurement"), "peak");
+  await user.click(button("Station haze"));
+  expect(haze()).toHaveLength(3);
+  for (const site of sites.slice(3))
+    expect(container.querySelector("#haze-" + site.aqs)).toBeNull();
+  expect(container.querySelector(".windPulse")).toBe(pulse);
+  expect(load).toHaveBeenCalledOnce();
+  await user.click(button("PM10"));
+  await user.selectOptions(screen.getByLabelText("Measurement"), "mean");
+  await user.click(toggle);
+  expect(symbols()).toEqual(baseline.symbols);
+  for (const wisp of container.querySelectorAll<SVGGElement>(
+    ".stationHaze > g",
+  ))
+    expect(wisp.style.transform).toBe("");
+  expect(container.querySelector(".windFlow")).toBeNull();
+  expect(load.mock.calls[0]?.[0].aborted).toBe(true);
+  width = 375;
+  await user.click(toggle);
+  await waitFor(() => expect(haze()).toHaveLength(3));
+  expect(offsets(2).at(-1)?.[1]).toBeCloseTo(-17 * 0.68);
+  unmount();
+  expect(load.mock.calls[1]?.[0].aborted).toBe(true);
+});
+
+it("retries with haze off and detaches the loaded field before re-entering 3D", async () => {
+  const load = vi
+    .spyOn(wind, "loadWind")
+    .mockRejectedValueOnce(Error("Offline"))
+    .mockResolvedValue(field);
+  const setWind = vi.fn();
+  sdk.mount.mockResolvedValue({ update: vi.fn(), setWind });
+  const { user, button, container } = monitoring();
+  await user.click(button("Station haze"));
+  await user.click(button("3D"));
+  await screen.findByRole("button", { name: "Reset north" });
+  const toggle = button("Santa Ana Winds");
+  await user.click(toggle);
+  await screen.findByText(/Wind unavailable/);
+  expect(container.querySelector(".legend")?.textContent).not.toContain("Haze");
+  await user.click(toggle);
+  await waitFor(() => expect(setWind).toHaveBeenCalledWith(field));
+  expect(button("Station haze").getAttribute("aria-pressed")).toBe("false");
+  await user.click(button("2D"));
+  expect(setWind).toHaveBeenLastCalledWith(undefined);
+  expect(container.querySelector(".windNote")).toBeNull();
+  await user.click(button("3D"));
+  await screen.findByRole("button", { name: "Reset north" });
+  expect(button("Santa Ana Winds").getAttribute("aria-pressed")).toBe("false");
+  expect(load).toHaveBeenCalledTimes(2);
+  expect(setWind).toHaveBeenCalledTimes(2);
+});
+
+it("discards late wind loads after toggle-off, 2D and scene failure", async () => {
+  const pending = Promise.withResolvers<wind.Wind>();
+  const load = vi.spyOn(wind, "loadWind").mockReturnValue(pending.promise);
+  const setWind = vi.fn();
+  sdk.mount.mockResolvedValue({ update: vi.fn(), setWind });
+  const { user, button, container } = monitoring();
+  const name = "Santa Ana Winds";
+  for (const exit of [name, "2D", "failure"]) {
+    if (!screen.queryByRole("button", { name })) await user.click(button("3D"));
+    await screen.findByRole("button", { name: "Reset north" });
+    expect(button(name).getAttribute("aria-pressed")).toBe("false");
+    await user.click(button(name));
+    expect(screen.getByText(/Loading historical wind/)).toBeTruthy();
+    if (exit === "failure")
+      await act(async () => sdk.mount.mock.calls.at(-1)?.[4]());
+    else await user.click(button(exit));
+    expect(load.mock.calls.at(-1)?.[0].aborted).toBe(true);
+  }
+  await act(async () => pending.resolve(field));
+  expect(setWind).not.toHaveBeenCalled();
+  expect(container.querySelector(".windNote")).toBeNull();
+  expect(screen.getByRole("alert").textContent).toContain("local locator");
 });

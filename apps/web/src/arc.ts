@@ -12,6 +12,13 @@ import MapView from "@arcgis/core/views/MapView.js";
 import type { RequestInterceptor } from "@arcgis/core/request/types.js";
 import * as reactive from "@arcgis/core/core/reactiveUtils.js";
 import "@arcgis/core/assets/esri/themes/light/main.css";
+import {
+  movingStreams,
+  stationLean,
+  streamlines,
+  type Track,
+  type Wind,
+} from "./wind";
 import type { Frame } from "./StationMarks";
 import type { Point as StationPoint } from "./ranking";
 
@@ -22,6 +29,9 @@ config.log.level = "none";
 const OVERVIEW_TILT = 45;
 const RIDGE_TILT = 36;
 const OVERVIEW_PADDING = 1.26;
+const WIND_CHECK_MS = 80;
+const WIND_SETTLE_MS = 140;
+const MAX_UNCHECKED_DRIFT_PX = 12;
 
 function symbols(points: StationPoint[]) {
   return new UniqueValueRenderer({
@@ -121,7 +131,12 @@ export async function mount(
   const spatialReference = { wkid: 3857 };
   const locations = points.map(({ site }) => {
     const [x, y] = lngLatToXY(+site.lon, +site.lat);
-    return { aqs: site.aqs, point: new Point({ x, y, spatialReference }) };
+    return {
+      aqs: site.aqs,
+      point: new Point({ x, y, spatialReference }),
+      lon: +site.lon,
+      lat: +site.lat,
+    };
   });
   const xs = locations.map(({ point }) => point.x);
   const ys = locations.map(({ point }) => point.y);
@@ -225,6 +240,7 @@ export async function mount(
   const immediate = { animate: false, signal };
   let inOverview = true;
   let ticket = 0;
+  let wind: Wind | undefined;
   if (view.type === "3d") {
     base?.baseLayers.forEach((layer) => {
       layer.opacity = 0.78;
@@ -249,7 +265,7 @@ export async function mount(
           if (!inOverview || !view.width || !view.height) return;
           resize = window.setTimeout(() => {
             if (inOverview && !signal.aborted)
-              void view.goTo(home, immediate).catch(() => {});
+              void view.goTo(home, immediate).catch(navigationFailed);
           }, 120);
         },
       ),
@@ -304,10 +320,108 @@ export async function mount(
       : null;
   }
 
+  type WindPoint = { x: number; y: number; anchor: Point };
+  let tracks: Track<WindPoint>[] = [];
+  let checked = new WeakMap<Point, WindPoint>();
+  let nextCheck = 0;
+  let settle: number | undefined;
+  function resetTracks() {
+    clearTimeout(settle);
+    tracks = [];
+    checked = new WeakMap();
+    nextCheck = 0;
+  }
+  view.addHandles({ remove: resetTracks });
+  function navigationFailed() {
+    if (wind && !signal.aborted && !view.destroyed && view.stationary) {
+      resetTracks();
+      redraw();
+    }
+  }
+
+  function checkWind(point: Point): WindPoint | undefined {
+    const anchor = surfacePoint(point);
+    if (!anchor) return;
+    const s = view.toScreen(anchor);
+    if (
+      !s ||
+      !(s.x >= 0 && s.y >= 0 && s.x <= view.width && s.y <= view.height)
+    )
+      return;
+    const hit = view.toMap(s);
+    if (
+      !hit ||
+      !(Math.hypot(hit.x - point.x, hit.y - point.y) <= 5 * view.resolution)
+    )
+      return;
+    return { x: s.x, y: s.y, anchor };
+  }
+  function windScreen({ lon, lat }: { lon: number; lat: number }) {
+    const [x, y] = lngLatToXY(lon, lat);
+    return checkWind(new Point({ x, y, spatialReference }));
+  }
+  function windLines(rebuild: boolean): Frame["streams"] {
+    if (!wind || view.type !== "3d") return;
+    const ready = view.stationary && !view.groundView.updating;
+    if (ready && rebuild) {
+      tracks = streamlines(
+        wind,
+        view.width,
+        view.height,
+        view.resolution * 0.83,
+        (x, y) => {
+          const p = view.toMap({ x, y });
+          return p && p.longitude != null && p.latitude != null
+            ? { lon: p.longitude, lat: p.latitude }
+            : undefined;
+        },
+        windScreen,
+      );
+      nextCheck = 0;
+      return tracks;
+    }
+    // Coalesce elevation and resize events into one settled integration.
+    if (ready) settle = window.setTimeout(() => draw(true), WIND_SETTLE_MS);
+    const now = performance.now();
+    const refresh = now >= nextCheck;
+    if (refresh) {
+      nextCheck = now + WIND_CHECK_MS;
+      checked = new WeakMap();
+    }
+    // Reproject on every camera change. Only the slower checks sample
+    // elevations and cast rays. Omit points moving too far between checks.
+    const preview = movingStreams(
+      tracks,
+      view.width,
+      view.height,
+      ({ anchor }) => {
+        if (refresh) {
+          const q = checkWind(anchor);
+          if (q) checked.set(anchor, q);
+          return q;
+        }
+        const last = checked.get(anchor);
+        if (!last) return;
+        const s = view.toScreen(last.anchor);
+        if (
+          s &&
+          Math.hypot(s.x - last.x, s.y - last.y) <= MAX_UNCHECKED_DRIFT_PX
+        )
+          return s;
+      },
+    );
+    return preview.length ? preview : undefined;
+  }
+
   function redraw() {
-    if (!project || signal.aborted) return;
+    draw(false);
+  }
+  function draw(rebuild: boolean) {
+    if (!project || signal.aborted || view.destroyed) return;
+    clearTimeout(settle);
+    const field = view.type === "3d" ? wind : undefined;
     let occluded = false;
-    const positions = locations.flatMap(({ point, aqs }) => {
+    const positions = locations.flatMap(({ point, aqs, lon, lat }) => {
       const anchor = surfacePoint(point);
       if (!anchor) return [];
       const screen = view.toScreen(anchor);
@@ -331,7 +445,16 @@ export async function mount(
           return [];
         }
       }
-      return [{ aqs, x: screen.x, y: screen.y }];
+      const lean =
+        field &&
+        stationLean(
+          field,
+          { lon, lat },
+          screen,
+          Math.min(1000, view.resolution * 12),
+          windScreen,
+        );
+      return [{ aqs, x: screen.x, y: screen.y, lean }];
     });
     // Reuse the existing sight lines, once, after terrain refinement. Keep the
     // clearer angle for subsequent resets without overriding free navigation.
@@ -348,7 +471,15 @@ export async function mount(
       void view.goTo(home, immediate).catch(redraw);
       return;
     }
-    project({ w: view.width, h: view.height, positions });
+    project({
+      w: view.width,
+      h: view.height,
+      positions,
+      streams: windLines(rebuild),
+      // Resizing for the legend also clears stationary. Only navigation
+      // should interrupt a wind toggle's local wisp transition.
+      moving: view.navigating || !!view.animation,
+    });
   }
   view.addHandles(
     reactive.watch(
@@ -371,6 +502,12 @@ export async function mount(
   let rendered = points;
   let selected: string | undefined;
   return {
+    setWind(next: Wind | undefined) {
+      if (signal.aborted || view.destroyed) return;
+      resetTracks();
+      wind = next;
+      redraw();
+    },
     update(next: StationPoint[], id: string) {
       if (signal.aborted) return;
       if (selected !== id) ticket++;
@@ -391,7 +528,7 @@ export async function mount(
           { target, zoom: 11, tilt: Math.min(view.camera.tilt, RIDGE_TILT) },
           motion(),
         )
-        .catch(() => {});
+        .catch(navigationFailed);
     },
     north() {
       if (view.type !== "3d" || signal.aborted) return;
@@ -401,12 +538,13 @@ export async function mount(
         tilt: view.camera.tilt,
         scale: view.scale,
       };
-      void view.goTo(north, motion()).catch(() => {});
+      void view.goTo(north, motion()).catch(navigationFailed);
     },
     reset() {
       if (signal.aborted) return;
       inOverview = true;
-      if (view.type === "3d") void view.goTo(home, motion()).catch(() => {});
+      if (view.type === "3d")
+        void view.goTo(home, motion()).catch(navigationFailed);
       else void view.goTo(extent, immediate).catch(() => {});
     },
     zoom(by: number) {

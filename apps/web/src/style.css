@@ -1050,3 +1050,75 @@ footer {
     margin: 4px 0;
   }
 }
+
+.windNote {
+  width: 100%;
+  padding: 5px 10px;
+  border-left: 2px solid #397fa3;
+  background: #f2f7fa;
+  color: #204665;
+  line-height: 1.45;
+}
+.windNote a {
+  color: inherit;
+  text-decoration: underline;
+}
+.windEmpty {
+  position: absolute;
+  left: 12px;
+  top: 55px;
+  background: white;
+  color: #204665;
+  font-size: 0.8rem;
+  padding: 4px;
+  pointer-events: none;
+}
+.windFlow {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.windPulse {
+  animation: windAdvance linear infinite;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .overlay[data-moving="false"] .stationHaze > g {
+    transition: transform 360ms ease;
+  }
+}
+@keyframes windAdvance {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .windPulse {
+    display: none;
+    animation: none;
+  }
+  .windBase {
+    opacity: 0.85;
+  }
+}
+@media (max-width: 500px) {
+  .mapOptions:has(.windToggle) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .mapOptions:has(.windToggle) .dimensions {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+  .mapOptions:has(.windToggle) .hazeToggle {
+    justify-content: start;
+    text-align: left;
+    max-width: 174px;
+    gap: 4px;
+  }
+  .mapOptions:has(.windToggle) .hazeToggle span {
+    margin-left: auto;
+    flex: none;
+  }
+  .mapOptions:has(.windToggle) .hazeToggle svg {
+    flex: none;
+  }
+}
