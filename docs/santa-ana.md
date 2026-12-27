@@ -2,6 +2,22 @@
 
 On Overview, open **3D** and select **Santa Ana Winds**. The field loads only on request. Switch **Station haze** off to isolate the flow, or leave it on to compare reported sites. Leaving 3D turns wind off.
 
+## Visual walkthrough
+
+These screenshots capture the locally accepted V1.2 build from [PR #12](https://github.com/Shaobangzhu/california-emissions-inventory-intelligence/pull/12). Both views use the same wind analysis. Only the PM selection and viewport differ.
+
+### Desktop · PM₁₀ annual average
+
+[![Six PM₁₀ stations and modeled wind over Riverside County](images/ceii-santa-ana.webp)](images/ceii-santa-ana.webp)
+
+Mecca averaged **44.0 µg/m³** and Lake Elsinore **20.8 µg/m³**. Turn off **Santa Ana Winds** and compare the labels. Both readings stay the same. Turn wind back on and rotate the scene to follow the arrows through the pass near Banning.
+
+### Mobile · PM₂.₅ highest day
+
+<img src="images/ceii-santa-ana-mobile.webp" width="320" alt="Three PM₂.₅ peak readings and three hollow markers for unreported stations, with both map layers enabled">
+
+Mira Loma, Rubidoux and Palm Springs show their highest daily averages. Banning, Lake Elsinore and Mecca have no reported PM₂.₅ values in this dataset. Their hollow markers have no haze, even where wind lines are visible.
+
 ## What the map shows
 
 The [National Weather Service, San Diego weather history](https://www.weather.gov/media/sgx/documents/weatherhistory.pdf#page=175) records Santa Ana winds for October 29–31, 2023. This establishes the event window. Local winds can differ across the Inland Empire.
@@ -42,11 +58,11 @@ Mean midpoint speed `s` maps to `clamp(17 + 8.2 × s, 25, 115)` CSS pixels per s
 
 During camera motion or terrain updates, the view reprojects every other cached track. It keeps the previous cycle if the projected duration changes by less than 10%. Terrain and sight-line checks for these tracks run at most every 80 ms. Between checks, samples that shift more than 12 px are omitted. Fast moves or a new extent can temporarily leave few or no lines. The full field is redrawn after 140 ms of settled camera and ground. Visibility checks at discrete points cannot resolve every small ridge.
 
-With both switches on, the station haze core stays anchored. SceneView projects a short local downwind step on the displayed surface. Three wisps shift by 25%, 55% and 100% of a screen offset in that direction. The offset is capped at 17 CSS pixels or 20% of the nearest reported station gap, whichever is smaller. Narrow screens and weaker winds reduce it further. This symbol conveys no travel distance or downwind concentration. Reduced motion keeps static arrows and disables the 360 ms haze transition. Live terrain, mobile performance and scientific acceptance require owner review.
+With both switches on, the station haze core stays anchored. SceneView projects a short local downwind step on the displayed surface. Three wisps shift by 25%, 55% and 100% of a screen offset in that direction. The offset is capped at 17 CSS pixels or 20% of the nearest reported station gap, whichever is smaller. Narrow screens and weaker winds reduce it further. This symbol conveys no travel distance or downwind concentration. Reduced motion keeps static arrows and disables the 360 ms haze transition. The owner approved local visual and scientific review with all five design findings closed. Check live terrain and mobile interactions again on the [deployed build](public-demo.md#wind-overlay-verification).
 
 ## Local acceptance
 
-Serve the pinned JSON at `/assets/ceii-wind-20231030T15Z.json` on the same origin as the frontend. For local preview, copy it into the temporary build's `dist/assets/` after building. A normal build alone does not include it. A future release needs separate review and delivery of this one asset. No change to the PM snapshot, API or database is required.
+Serve the pinned JSON at `/assets/ceii-wind-20231030T15Z.json` on the same origin as the frontend. For local preview, copy it into the temporary build's `dist/assets/` after building. A normal build alone does not include it. Deliver this asset separately and [verify its served bytes](public-demo.md#wind-overlay-verification). No change to the PM snapshot, API or database is required.
 
 1. Start in 2D. Enter 3D and verify no wind request until opt-in. Toggle wind, orbit, reset and expand. At north-up, look for generally southwestward flow near Mira Loma and roughly eastward flow near Palm Springs. Compare the model directions, not individual screen angles on steep slopes.
 2. Check both switch combinations independently. Compare PM10 and PM2.5 with wind off and on. No haze appears at unreported stations. Check that selection and station numbers stay intact.

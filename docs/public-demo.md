@@ -1,8 +1,10 @@
-# Riverside public demo · V1
+# Riverside public demo
 
 The [live demo](https://13.184.127.99/) presents an approved static snapshot of the 2023 Riverside County analysis. The [private pipeline](../README.md#reopen-the-verified-explorer) remains the source of the calculations. The public web container has no API or database connection.
 
 ## Accepted release
+
+The following record covers the original V1 deployment.
 
 - Deployed source commit `d3c228fff850c733b77834da046b18fe90b85b97`
 - Public snapshot SHA-256 `548b406d76ea3d6938331717ceb8b8f82f83ce240bcb9236a9467e8ab0bbf60b`
@@ -10,6 +12,25 @@ The [live demo](https://13.184.127.99/) presents an approved static snapshot of 
 - Deployment checks covered HTTPS, HTTP redirection, snapshot integrity, runtime response headers and private route isolation.
 
 The steps below reproduce the **local review** on a prepared research host. The local preview intentionally omits the ArcGIS key. A new snapshot or changed scientific scope requires a new review.
+
+## Wind overlay verification
+
+The V1.2 wind layer has a separate [reviewed weather file](santa-ana.md#one-reproducible-field). The standard public build omits it. Keep the PM snapshot and its digest unchanged. Serve the wind JSON at the same origin under the exact path below. Keep the original GRIB records, build tools and screenshots out of the runtime image.
+
+After deploying a wind-enabled candidate, run this read-only check from a terminal. It verifies the HTTPS response body so an HTML fallback or an outdated file fails even if the server returns HTTP 200.
+
+```bash
+(
+  set -euo pipefail
+  expected=e1132575c945d30d54c4fb6a786c86893173abf078767d688bae1a25b6b416ea
+  url=https://13.184.127.99/assets/ceii-wind-20231030T15Z.json
+  actual=$(curl -fsS --max-time 20 "$url" | shasum -a 256 | awk '{print $1}')
+  test "$actual" = "$expected" || { echo "Wind digest mismatch" >&2; exit 1; }
+  echo "Wind asset verified"
+)
+```
+
+Then open **Overview → 3D** on desktop and mobile. Toggle **Santa Ana Winds** and **Station haze** independently, rotate the scene and compare the [reference views](santa-ana.md#visual-walkthrough). Check that both western station labels can be selected on a phone. A passing file check alone does not establish that the layer renders.
 
 ## Generate on clu-msi-dev
 
@@ -54,7 +75,7 @@ Expect one web container on 127.0.0.1:18081 and the same digest. The [standalone
 
 The browser suite requires the keyless preview. It checks 1440 and 375 px, hard refreshes, selection, keyboard operation, fallback, blocked paths and malformed data. The SDK tests intercept the style and elevation services locally with dummy credentials, an empty basemap and synthetic tiles above and below sea level. They check the single 6× ground layer, displayed samples, station alignment, interaction and attribution. A 1920 × 950 expanded scene adds a synthetic ridge to check Banning visibility, natural occlusion and recovery. Screenshots stay in ignored `.cache/public-review/`. The ordinary [checks](../README.md#run-checks-before-starting-interactive-servers) use synthetic fixtures and a separate disposable generated database.
 
-**Live terrain still requires owner review.** Use the approved local `ceii-074.sh` preview with the approved snapshot. After terrain settles, confirm six stations on opening, expansion, resize and **Reset extent** on desktop and mobile for both pollutants and statistics. Check Banning (PM10 annual 21.8 µg/m³, 58 days, PM2.5 unreported), separate western haze, teal contrast, Topographic Base labels and relief across San Jacinto to Mecca. Rotate, tilt, zoom and pan, then check list focus, **Reset north**, attribution and the 3D-only note “Terrain vertically exaggerated 6× for visualization.” Synthetic tiles cannot establish live visibility or visual quality.
+**Live terrain regression check.** Use the approved local `ceii-074.sh` preview with the approved snapshot. After terrain settles, confirm six stations on opening, expansion, resize and **Reset extent** on desktop and mobile for both pollutants and statistics. Check Banning (PM10 annual 21.8 µg/m³, 58 days, PM2.5 unreported), separate western haze, teal contrast, Topographic Base labels and relief across San Jacinto to Mecca. Rotate, tilt, zoom and pan, then check list focus, **Reset north**, attribution and the 3D-only note “Terrain vertically exaggerated 6× for visualization.” Synthetic tiles cannot establish live visibility or visual quality.
 
 From a Mac, keep this private tunnel open in its own terminal.
 
