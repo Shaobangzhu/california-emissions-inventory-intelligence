@@ -33,7 +33,12 @@ test("linked map, tie, reported zero, keyboard, missing sites and keyless recove
 }) => {
   let sdk = false;
   page.on("request", (r) => {
-    if (r.url().includes("/arc-")) sdk = true;
+    if (
+      /runtime\.json|arc-assets|assets\/(arc-|SceneView-|terrain-|ceii-wind-)/.test(
+        r.url(),
+      )
+    )
+      sdk = true;
   });
   await page.route("**/monitoring/status", (r) => r.fulfill({ json: air }));
   await page.route("**/monitoring/stations", (r) => {
@@ -62,6 +67,11 @@ test("linked map, tie, reported zero, keyboard, missing sites and keyless recove
   await page.getByText("Full county").click();
   await page.getByLabel("Zoom in").click();
   await page.getByText("Reset extent").click();
+  expect(sdk).toBe(false);
+  await expect(page.getByRole("button", { name: "View in 3D" })).toHaveCSS(
+    "animation-name",
+    "none",
+  );
   await page.getByText("Explore in ArcGIS", { exact: false }).click();
   await expect(page.getByRole("alert")).toContainText("local locator");
   expect(sdk).toBe(false);

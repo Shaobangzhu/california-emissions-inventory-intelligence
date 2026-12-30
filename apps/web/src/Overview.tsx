@@ -30,7 +30,9 @@ export function Overview() {
 }
 export function Monitoring({
   data,
+  autoScene = false,
 }: {
+  autoScene?: boolean;
   data: Pick<Air, "boundary" | "method" | "qualifications"> & {
     sites: MarkerSite[];
   };
@@ -42,29 +44,27 @@ export function Monitoring({
   const alternate = rank(data.sites, size, metric === "peak" ? "mean" : "peak");
   const first = reported[0]!;
   const [choice, choose] = useState(first.site.aqs);
-  const [surface, show] = useState<Surface>("locator");
-  const previous2D = useRef<"locator" | "map">("locator");
+  const [surface, show] = useState<Surface>(autoScene ? "scene" : "locator");
   const [failed, setFailed] = useState<Surface>();
-  const [wind, setWind] = useState<Wind | "loading" | "failed">();
-  const request = useRef<AbortController | null>(null);
-  useEffect(() => () => request.current?.abort(), []);
-  function stopWind() {
-    request.current?.abort();
-    setWind(undefined);
-  }
-  function toggleWind() {
-    if (wind && wind !== "failed") return stopWind();
+  const [scene, setScene] = useState<AbortSignal>();
+  const [windEnabled, enableWind] = useState(autoScene);
+  const [wind, setWind] = useState<Wind | "failed">();
+  useEffect(() => {
+    if (!scene || scene.aborted || !windEnabled) return;
     const controller = new AbortController();
-    request.current = controller;
-    setWind("loading");
-    void loadWind(controller.signal)
+    const signal = AbortSignal.any([scene, controller.signal]);
+    void loadWind(signal)
       .then((data) => {
-        if (!controller.signal.aborted) setWind(data);
+        if (!signal.aborted) setWind(data);
       })
       .catch(() => {
-        if (!controller.signal.aborted) setWind("failed");
+        if (signal.aborted) return;
+        setWind("failed");
+        enableWind(false);
       });
-  }
+    return () => controller.abort();
+  }, [scene, windEnabled]);
+  const showWindNote = wind || (scene && windEnabled);
   const [haze, setHaze] = useState(true);
   const [expanded, expand] = useState(false);
   const expandButton = useRef<HTMLButtonElement>(null);
@@ -74,9 +74,9 @@ export function Monitoring({
     if (surface === "scene") setFocus({ id });
   }
   function open(next: Surface) {
-    if (surface !== "scene") previous2D.current = surface;
     setFailed(undefined);
-    stopWind();
+    setScene(undefined);
+    setWind(undefined);
     show(next);
   }
   useEffect(() => {
@@ -192,8 +192,11 @@ export function Monitoring({
             {surface === "scene" && (
               <button
                 className="hazeToggle windToggle"
-                aria-pressed={!!wind && wind !== "failed"}
-                onClick={toggleWind}
+                aria-pressed={windEnabled}
+                onClick={() => {
+                  setWind(undefined);
+                  enableWind(!windEnabled);
+                }}
               >
                 <svg
                   width="18"
@@ -207,10 +210,26 @@ export function Monitoring({
                 <span aria-hidden="true" />
               </button>
             )}
-            <ModeSwitch
-              scene={surface === "scene"}
-              change={(scene) => open(scene ? "scene" : previous2D.current)}
-            />
+            <button
+              className="link dimension"
+              onClick={() => open(surface === "scene" ? "map" : "scene")}
+            >
+              {surface === "scene" ? (
+                "View in 2D"
+              ) : (
+                <>
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+                    <path d="m2 19 7-14 5 9 3-5 5 10ZM6 11l3 1 2-3" />
+                  </svg>
+                  {failed === "scene" ? "Retry 3D" : "View in 3D"}
+                </>
+              )}
+            </button>
           </div>
         </div>
         <div className="geo">
@@ -218,15 +237,15 @@ export function Monitoring({
             <div className="mapActions">
               <button
                 className="link"
-                onClick={() =>
-                  open(surface !== "locator" ? "locator" : (failed ?? "map"))
-                }
+                onClick={() => open(surface !== "locator" ? "locator" : "map")}
               >
                 {surface !== "locator"
                   ? "Return to locator"
-                  : failed
-                    ? "Retry ArcGIS"
-                    : "Explore in ArcGIS ↗"}
+                  : failed === "map"
+                    ? "Retry 2D"
+                    : autoScene
+                      ? "View in 2D"
+                      : "Explore in ArcGIS ↗"}
               </button>
               <button
                 ref={expandButton}
@@ -259,9 +278,9 @@ export function Monitoring({
               surface={surface}
               haze={haze}
               wind={typeof wind === "object" ? wind : undefined}
+              sceneReady={setScene}
               fail={() => {
-                stopWind();
-                show("locator");
+                open("locator");
                 setFailed(surface);
               }}
             />
@@ -288,11 +307,11 @@ export function Monitoring({
                 {missing.length > 0 && " · ○ Unreported"}
               </span>
               <span>South Coast AQMD</span>
-              {wind && (
+              {showWindNote ? (
                 <span className="windNote" role="status">
-                  {typeof wind === "string" ? (
+                  {typeof wind !== "object" ? (
                     <>
-                      {wind === "loading"
+                      {!wind
                         ? "Loading historical wind…"
                         : "Wind unavailable. Select Santa Ana Winds to retry."}
                       <br />
@@ -310,7 +329,8 @@ export function Monitoring({
                       >
                         NOAA HRRR
                       </a>{" "}
-                      historical analysis · 10 m above ground · 3 km grid ·{" "}
+                      historical analysis · 10 m above ground · 3 km native grid
+                      ·{" "}
                       <a
                         href="https://www.weather.gov/media/sgx/documents/weatherhistory.pdf#page=175"
                         target="_blank"
@@ -320,15 +340,14 @@ export function Monitoring({
                       </a>
                       <br />
                       Arrows point downwind. Pulses compare modeled wind speeds
-                      without a travel time scale. 2023 PM summaries do not
-                      describe this hour.
+                      without a travel time scale. 2023 station statistics do
+                      not describe this hour.
                       {haze && " Haze tilt is illustrative."} No pollutant
                       dispersion is modeled.
                     </>
                   )}
                 </span>
-              )}
-              {!wind && (
+              ) : (
                 <span className="hazeNote">
                   Haze compares station readings. No pollution spread is
                   modeled.
@@ -342,13 +361,8 @@ export function Monitoring({
             </div>
             {failed && (
               <p className="notice" role="alert">
-                ArcGIS {failed === "scene" ? "3D" : "2D"} is unavailable. The
-                local locator remains available.{" "}
-                {failed === "scene" && (
-                  <button className="link" onClick={() => open("map")}>
-                    Explore in ArcGIS ↗
-                  </button>
-                )}
+                {failed === "scene" ? "3D terrain" : "ArcGIS 2D"} is
+                unavailable. Showing the local locator.
               </p>
             )}
           </section>
@@ -455,72 +469,5 @@ export function Monitoring({
         </p>
       </details>
     </>
-  );
-}
-
-// Remember discovery across route changes within this document only.
-let discovery: "new" | "seen" | "used" = "new";
-
-function ModeSwitch({
-  scene,
-  change,
-}: {
-  scene: boolean;
-  change: (scene: boolean) => void;
-}) {
-  const button = useRef<HTMLButtonElement>(null);
-  const [cue, setCue] = useState<typeof discovery | "pulse">(discovery);
-  useEffect(() => {
-    if (cue !== "new" || !window.IntersectionObserver) return;
-    let active = true;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (
-          !active ||
-          discovery !== "new" ||
-          !entries.some((e) => e.intersectionRatio >= 0.85)
-        )
-          return;
-        observer.disconnect();
-        discovery = "seen";
-        if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches)
-          setCue("pulse");
-        else setCue("seen");
-      },
-      { threshold: 0.85 },
-    );
-    observer.observe(button.current!);
-    return () => {
-      active = false;
-      observer.disconnect();
-    };
-  }, [cue]);
-  return (
-    <div className="tabs dimensions" role="group" aria-label="Map dimension">
-      <button aria-pressed={!scene} onClick={() => scene && change(false)}>
-        2D
-      </button>
-      <button
-        ref={button}
-        className={
-          cue === "used" ? "" : cue === "pulse" ? "gold pulse" : "gold"
-        }
-        aria-pressed={scene}
-        onAnimationEnd={(e) => {
-          if (e.animationName === "goldenPulse" && discovery === "seen")
-            setCue("seen");
-        }}
-        onClick={() => {
-          discovery = "used";
-          setCue("used");
-          if (!scene) change(true);
-        }}
-      >
-        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="m2 19 7-14 5 9 3-5 5 10ZM6 11l3 1 2-3" />
-        </svg>
-        3D
-      </button>
-    </div>
   );
 }

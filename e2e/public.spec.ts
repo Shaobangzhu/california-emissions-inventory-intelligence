@@ -1,5 +1,7 @@
 import { test as base, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { readFile } from "node:fs/promises";
+import { homedir } from "node:os";
 import { createHash } from "node:crypto";
 
 // Explicit loopback review only. Never send a request to a provider.
@@ -115,13 +117,22 @@ for (const width of [1440, 375]) {
         fullPage: true,
       });
     };
-    let optIn = 0;
+    let runtime = 0;
+    let assets = 0;
     page.on("request", (req) => {
-      if (/\/(runtime\.json|arc-|assets\/arc-)/.test(req.url())) optIn++;
+      if (req.url().endsWith("/runtime.json")) runtime++;
+      if (
+        /arc-assets|assets\/(arc-|SceneView-|terrain-|ceii-wind-)/.test(
+          req.url(),
+        )
+      )
+        assets++;
     });
     await page.setViewportSize({ width, height: width === 375 ? 812 : 960 });
     await page.goto("/");
+    await expect(page.getByRole("alert")).toContainText("3D");
     await page.reload();
+    await expect(page.getByRole("alert")).toContainText("3D");
     await expect(page.locator(".rank")).toHaveCount(6);
     await expect(page.locator("[data-pin]")).toHaveCount(6);
     await expect(page.locator(".service")).toHaveCount(0);
@@ -130,7 +141,15 @@ for (const width of [1440, 375]) {
         .locator("header img")
         .evaluate((img: HTMLImageElement) => img.naturalWidth),
     ).toBeGreaterThan(0);
-    expect(optIn).toBe(0);
+    expect([runtime, assets]).toEqual([2, 0]);
+    await expect(page.locator(".rank")).toHaveText([
+      "Mecca44.0",
+      "Mira Loma42.7",
+      "Rubidoux32.7",
+      "Palm Springs22.8",
+      "Banning21.8",
+      "Lake Elsinore20.8",
+    ]);
     await capture("overview");
     await page.getByRole("button", { name: /^Banning,/ }).press("Enter");
     await expect(page.locator(".detail")).toContainText("58 days");
@@ -156,9 +175,15 @@ for (const width of [1440, 375]) {
       "aria-label",
       "Mecca, unreported",
     );
-    await page.getByText(/Explore in ArcGIS/).click();
+    await expect(page.locator(".rank")).toHaveText([
+      "Mira Loma53.9",
+      "Rubidoux48.7",
+      "Palm Springs26.2",
+    ]);
+    await expect(page.locator(".stationHaze")).toHaveCount(3);
+    await click("View in 2D");
     await expect(page.getByRole("alert")).toContainText("local locator");
-    await click("Retry ArcGIS");
+    await click("Retry 2D");
     await expect(page.getByRole("alert")).toBeVisible();
     await click("Full county");
     await click("Zoom in");
@@ -209,6 +234,7 @@ for (const width of [1440, 375]) {
       /Download|private|SHA-256|Dataset/,
     );
     await capture("sources");
+    expect([runtime, assets]).toEqual([5, 0]);
   });
 }
 
@@ -257,7 +283,7 @@ test("missing, malformed and out-of-scope data fail closed before retry", async 
 });
 
 for (const width of [1440, 375])
-  test(`opt-in mock links the map and list and recovers from failures at ${width}px`, async ({
+  test(`ArcGIS 2D links the map and list and recovers from failures at ${width}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: width === 375 ? 812 : 960 });
@@ -268,18 +294,22 @@ for (const width of [1440, 375])
       )
         scenes++;
     });
-    await page.goto("/?metric=peak");
     const start = () =>
-      page
-        .getByRole("button", { name: /Explore in ArcGIS|Retry ArcGIS/ })
-        .click();
+      page.getByRole("button", { name: /View in 2D|Retry 2D/ }).click();
     const fallback = async () => {
       await expect(page.getByRole("alert")).toBeVisible();
       await expect(page.locator("[data-pin]")).toHaveCount(6);
       await expect(page.locator(".rank")).toHaveCount(6);
     };
+    await page.route(
+      "**/runtime.json",
+      (r) => r.fulfill({ json: { arcgisApiKey: 42 } }),
+      { times: 1 },
+    );
+    await page.goto("/?metric=peak");
+    await fallback();
+    await expect(page.getByLabel("Measurement")).toHaveValue("peak");
     for (const json of [
-      { arcgisApiKey: 42 },
       { arcgisApiKey: "invalid" },
       { arcgisApiKey: "x".repeat(48), extra: "invalid" },
     ]) {
@@ -376,44 +406,72 @@ for (const width of [1440, 375])
     await expect(page.locator(".detail")).toContainText("Banning");
   });
 
-test("Golden Pulse waits for visibility and ends after three cycles without opt-in", async ({
+test("other routes avoid map requests and a slow public configuration leaves analysis usable", async ({
   page,
 }) => {
-  const requests: string[] = [];
-  page.on("request", (request) => {
-    const path = new URL(request.url()).pathname;
-    if (/runtime\.json|arc-assets|assets\/(arc|SceneView|terrain)-/.test(path))
-      requests.push(path);
+  let runtime = 0;
+  let assets = 0;
+  page.on("request", (req) => {
+    if (
+      /arc-assets|assets\/(arc-|SceneView-|terrain-|ceii-wind-)/.test(req.url())
+    )
+      assets++;
   });
-  await page.setViewportSize({ width: 1440, height: 200 });
-  await page.goto("/");
-  const scene = page.getByRole("button", { name: "3D" });
-  await expect(scene).toHaveClass("gold");
-  await page.setViewportSize({ width: 1440, height: 960 });
-  await expect(scene).toHaveClass(/pulse/);
-  const box = await scene.boundingBox();
-  const ring = await scene.evaluate((el) => {
-    const style = getComputedStyle(el, "::after");
-    return [
-      style.animationName,
-      style.animationDuration,
-      style.animationIterationCount,
-    ];
+  const pending = Promise.withResolvers<void>();
+  await page.route("**/runtime.json", async (route) => {
+    runtime++;
+    await pending.promise;
+    await route.fulfill({ json: { arcgisApiKey: "x".repeat(48) } });
   });
-  expect(ring).toEqual(["goldenRing", "1.55s", "3"]);
-  await page.getByLabel("Measurement").selectOption("peak");
-  await page.getByRole("button", { name: "PM2.5" }).click();
-  await expect(scene).toHaveClass("gold", { timeout: 6000 });
-  expect((await scene.boundingBox())?.width).toBe(box?.width);
+  for (const path of ["/road-dust", "/method", "/checks", "/sources"]) {
+    await page.goto(path);
+    await expect(page.locator("h1")).toBeVisible();
+  }
+  expect([runtime, assets]).toEqual([0, 0]);
+  await page.goto("/?pm=fine&metric=peak");
+  await expect(page.getByText("Loading 3D terrain…")).toBeVisible();
+  await expect(page.locator("h1")).toContainText("Mira Loma");
+  await expect(page.locator(".rank")).toHaveCount(3);
+  await expect(page.getByLabel("Measurement")).toHaveValue("peak");
+  await expect(page.getByRole("button", { name: /^Mira Loma,/ })).toHaveCount(
+    0,
+  );
   await page.locator(".rank").last().click();
-  await expect(scene).toHaveCSS("animation-name", "none");
-  expect(requests).toEqual([]);
-  await scene.click();
-  await expect(page.getByRole("alert")).toContainText("3D");
-  await expect(scene).not.toHaveClass(/gold/);
-  await page.getByRole("button", { name: "Retry ArcGIS" }).click();
-  await expect(page.getByRole("alert")).toContainText("3D");
-  expect(requests).toEqual(["/runtime.json", "/runtime.json"]);
+  await expect(page.getByRole("alert")).toContainText("3D", { timeout: 8000 });
+  pending.resolve();
+  await expect(
+    page.getByRole("button", { name: "Palm Springs, 26.2" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Retry 3D" })).toBeVisible();
+  expect([runtime, assets]).toEqual([1, 0]);
+});
+
+test("a failed SDK import restores the locator without requesting wind", async ({
+  page,
+}) => {
+  let imports = 0;
+  let runtime = 0;
+  let wind = 0;
+  await page.route("**/runtime.json", (r) => {
+    runtime++;
+    return r.fulfill({ json: { arcgisApiKey: "x".repeat(48) } });
+  });
+  await page.route("**/assets/arc-*.js", (r) => {
+    imports++;
+    return r.fulfill({
+      contentType: "application/javascript",
+      body: 'throw new Error("SDK unavailable")',
+    });
+  });
+  await page.route("**/assets/ceii-wind-*.json", (r) => {
+    wind++;
+    return r.abort();
+  });
+  await page.goto("/?pm=fine");
+  await expect(page.getByRole("alert")).toContainText("local locator");
+  await expect(page.locator(".rank")).toHaveCount(3);
+  await expect(page.locator("[data-pin]")).toHaveCount(6);
+  expect([runtime, imports, wind]).toEqual([1, 1, 0]);
 });
 
 // Synthetic LERC v1. Use constant columns for the original step across sea
@@ -449,11 +507,11 @@ function elevationTile(level: number, column: number, ridgeRow?: number) {
 }
 
 for (const width of [1440, 375, 1920]) {
-  test(`direct SceneView opt-in, focus, attribution and recovery at ${width}px`, async ({
+  test(`automatic SceneView, wind, focus, attribution and recovery at ${width}px`, async ({
     page,
   }) => {
     const ridge = width === 1920;
-    test.setTimeout(ridge ? 120000 : width === 375 ? 90000 : 60000);
+    test.setTimeout(120000);
     const viewport = {
       width,
       height: ridge ? 950 : width === 375 ? 812 : 960,
@@ -462,6 +520,20 @@ for (const width of [1440, 375, 1920]) {
     await page.emulateMedia({ reducedMotion: "reduce" });
     const headers = { "Access-Control-Allow-Origin": "*" };
     let runtime = 0;
+    let windRequests = 0;
+    const digest =
+      "e1132575c945d30d54c4fb6a786c86893173abf078767d688bae1a25b6b416ea";
+    const wind = await readFile(
+      homedir() + "/.cache/ceii-wind/" + digest + ".json",
+    );
+    expect(createHash("sha256").update(wind).digest("hex")).toBe(digest);
+    await page.route("**/assets/ceii-wind-20231030T15Z.json", (route) => {
+      windRequests++;
+      // Corrupt the first field after mobile terrain recovery.
+      if (width === 375 && windRequests === 2)
+        return route.fulfill({ json: {} });
+      return route.fulfill({ contentType: "application/json", body: wind });
+    });
     let tiles = 0;
     let scenePath = "";
     let topographic = false;
@@ -544,25 +616,68 @@ for (const width of [1440, 375, 1920]) {
     });
     const button = (name: string) =>
       page.getByRole("button", { name, exact: true });
-    const scene = button("3D");
+    const toggle = button("Santa Ana Winds");
     const pins = page.locator("[data-pin]");
     const haze = page.locator(".stationHaze");
     const note = page.getByText(
       "Terrain vertically exaggerated 6× for visualization.",
     );
     await page.goto("/");
-    await expect(note).toHaveCount(0);
+    await expect(page.locator(".rank")).toHaveCount(6);
     const readings = await page.locator(".rank").allTextContents();
-    await expect(scene).toHaveCSS("animation-name", "none");
-    await expect(scene).toHaveCSS("background-color", "rgb(255, 242, 217)");
-    await expect(haze).toHaveCount(6);
-    expect([runtime, tiles]).toEqual([0, 0]);
+    await expect(button("View in 2D")).toHaveCSS("animation-name", "none");
+    await expect(button("Station haze")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await expect(button("Expand map")).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
     if (ridge) await button("Expand map").click();
-    expect(scenePath).toBe("");
-    await scene.press("Enter");
-    await expect(scene).toHaveCSS("background-color", "rgb(7, 100, 83)");
     await expect(button("Reset north")).toBeVisible({ timeout: 30000 });
     await expect(note).toBeVisible();
+    await expect(page.locator(".windBase").first()).toBeVisible({
+      timeout: 10000,
+    });
+    await expect(page.locator(".windPulse").first()).toHaveCSS(
+      "animation-name",
+      "none",
+    );
+    await expect(page.locator(".stationHaze > g").first()).toHaveCSS(
+      "transition-duration",
+      "0s",
+    );
+    await expect(page.locator(".windNote")).toContainText(
+      "2023 station statistics do not describe this hour.",
+    );
+    expect(windRequests).toBe(1);
+    const controls = page.locator(
+      ".toolbar button, .toolbar select, .mapActions button",
+    );
+    expect(
+      await controls.evaluateAll((elements) => {
+        const boxes = elements.map((el) => el.getBoundingClientRect());
+        return boxes.every(
+          (a, i) =>
+            a.left >= 0 &&
+            a.right <= innerWidth &&
+            a.width > 0 &&
+            a.height > 0 &&
+            elements[i].scrollWidth <= elements[i].clientWidth &&
+            boxes
+              .slice(i + 1)
+              .every(
+                (b) =>
+                  a.right <= b.left ||
+                  b.right <= a.left ||
+                  a.bottom <= b.top ||
+                  b.bottom <= a.top,
+              ),
+        );
+      }),
+    ).toBe(true);
     expect(await page.locator(".rank").allTextContents()).toEqual(readings);
     await expect(
       page.locator(".arcHost").getByText(/Esri/i).first(),
@@ -810,7 +925,7 @@ for (const width of [1440, 375, 1920]) {
       await button("PM10").click();
     }
     await page.keyboard.press("Escape");
-    await expect(button("Expand map")).toBeVisible();
+    await expect(button("Expand map")).toBeFocused();
     await checkOverview();
     await button("PM2.5").click();
     await expect(button("PM2.5")).toHaveAttribute("aria-pressed", "true");
@@ -855,26 +970,58 @@ for (const width of [1440, 375, 1920]) {
     await expect(page.locator(".arcHost")).toHaveCount(0);
     await expect(note).toHaveCount(0);
     await expect(page.locator(".detail")).toContainText("Mecca · Unreported");
-    await expect(scene).not.toHaveClass(/gold/);
-    await expect(button("2D")).toHaveAttribute("aria-pressed", "true");
+    await expect(button("Retry 3D")).toBeVisible();
+    await expect(page.locator(".windFlow")).toHaveCount(0);
+    expect(windRequests).toBe(1);
     if (width === 375) {
       denied = true;
       const previous = tiles;
-      await button("Retry ArcGIS").click();
+      await button("Retry 3D").click();
       await expect(page.getByRole("alert")).toContainText("3D", {
         timeout: 15000,
       });
       expect(tiles).toBeGreaterThan(previous);
       expect(runtime).toBe(2);
+      expect(windRequests).toBe(1);
       await expect(pins).toHaveCount(6);
       await expect(page.locator(".detail")).toContainText("Mecca · Unreported");
       denied = false;
-      await button("Retry ArcGIS").click();
+      await button("Retry 3D").click();
       await expect(button("Reset north")).toBeVisible({ timeout: 30000 });
       await checkSurface();
       await expect(note).toBeVisible();
+      await expect(page.locator(".windNote")).toContainText("Wind unavailable");
+      await expect(toggle).toHaveAttribute("aria-pressed", "false");
+      await expect(page.locator(".windFlow")).toHaveCount(0);
       await expect(haze).toHaveCount(3);
       await expect(page.locator(".detail")).toContainText("Mecca · Unreported");
+      expect(windRequests).toBe(2);
+      await toggle.press("Enter");
+      await expect(page.locator(".windBase").first()).toBeVisible();
+      expect(windRequests).toBe(3);
+      expect(runtime).toBe(3);
+      await toggle.click();
+      await button("View in 2D").press("Enter");
+      await expect(page.locator(".arcTools")).toBeVisible({ timeout: 15000 });
+      await expect(button("Reset north")).toHaveCount(0);
+      await expect(page.locator(".windFlow")).toHaveCount(0);
+      await expect(toggle).toHaveCount(0);
+      await button("View in 3D").press("Enter");
+      await expect(button("Reset north")).toBeVisible({ timeout: 30000 });
+      await checkSurface();
+      await expect(toggle).toHaveAttribute("aria-pressed", "false");
+      expect(windRequests).toBe(3);
+      expect(runtime).toBe(5);
+      await page.locator('nav a[href^="/method"]').click();
+      await expect(page.locator(".arcHost")).toHaveCount(0);
+      await expect
+        .poll(() =>
+          page.evaluate(async (path) => {
+            const { default: SceneView } = await import(path);
+            return SceneView.views.length;
+          }, scenePath),
+        )
+        .toBe(0);
     }
   });
 }

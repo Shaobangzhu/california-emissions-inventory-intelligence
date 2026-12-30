@@ -14,11 +14,11 @@ _V1.2 local preview · Santa Ana winds on October 30, 2023 at 8 AM PDT · Statio
 
 Follow the arrows near **Banning** and **Palm Springs**. They show how modeled wind direction varies across the mountains and valleys at a single hour. Faster pulses indicate stronger winds. The colored haze compares station readings for the selected 2023 statistic. It cannot tell us where particles traveled that morning.
 
-In a wind-enabled build, open **Overview → 3D**, turn on **Santa Ana Winds**, then switch **Station haze** off to isolate the wind field. [Compare desktop and mobile views](docs/santa-ana.md#visual-walkthrough) or [reproduce the NOAA HRRR analysis](docs/santa-ana.md#one-reproducible-field).
+In the **V1.2.1 local preview**, configured public Overview visits open directly in 3D with **Station haze** and **Santa Ana Winds** on. Switch haze off to isolate the wind field. [Compare desktop and mobile views](docs/santa-ana.md#visual-walkthrough) or [reproduce the NOAA HRRR analysis](docs/santa-ana.md#one-reproducible-field).
 
 ## Explore the stations in 3D
 
-1. Open [Overview](https://13.184.127.99/) and select **3D**. Expand the map and rotate the terrain to see where the six monitors sit relative to mountains and valleys.
+1. Open the [configured public preview](docs/public-demo.md#configured-local-preview) and wait for all six stations. Expand the map and rotate the terrain to see where the six monitors sit relative to mountains and valleys.
 2. Select **Lake Elsinore** on the map or in the ranking. Switch from **Annual average** to **Highest day**. The station moves from **6th to 2nd** for PM₁₀.
 3. Switch to **PM₂.₅**. Three stations reported values. Hollow markers show where PM₂.₅ data are missing. Toggle **Station haze** to compare the readings against the terrain.
 
@@ -28,6 +28,8 @@ In a wind-enabled build, open **Overview → 3D**, turn on **Santa Ana Winds**, 
 ![CEII Overview dashboard with PM₁₀ station rankings and 3D terrain](docs/images/ceii-dashboard.png)
 
 </details>
+
+Use **View in 2D** for the ArcGIS Light Gray map, **View in 3D** for terrain or **Return to locator** for the local map. Rankings stay available during startup. If mapping fails, the locator takes over and offers a retry. If only wind fails, select **Santa Ana Winds** to retry in the same scene.
 
 ### PM₁₀ rankings among six stations
 
@@ -55,9 +57,9 @@ The inventory estimates annual emissions in US short tons. It cannot determine h
 ## How CEII works
 
 - **Interactive map** · React and TypeScript load the ArcGIS Maps SDK for JavaScript on demand. The [map implementation](apps/web/src/arc.ts) uses `MapView` for 2D and `SceneView` for 3D. A [custom elevation layer](apps/web/src/terrain.ts) scales valid terrain samples while preserving missing values. [Station markers](apps/web/src/StationMarks.tsx) stay anchored to the rendered terrain as the camera moves.
-- **Wind field** · An [offline Python extractor](research/santa_ana.py) converts HRRR wind vectors to geographic east and north components. The [TypeScript renderer](apps/web/src/wind.ts) loads the field on request and traces streamlines over the displayed terrain.
+- **Wind field** · An [offline Python extractor](research/santa_ana.py) converts HRRR wind vectors to geographic east and north components. The [TypeScript renderer](apps/web/src/wind.ts) loads the separately served field after 3D startup when wind is enabled and traces streamlines over the displayed terrain.
 - **Research workflow** · Python prepares the data, PostgreSQL checks and aggregates it, and a read-only [FastAPI service](docs/api.md) supports private review.
-- **Public demo** · Nginx serves a reviewed snapshot and the web application over HTTPS from Docker on AWS Lightsail. The public site has no connection to the research API or database.
+- **Public demo** · Nginx serves a reviewed snapshot and the web application over HTTPS from Docker on AWS Lightsail. The public site has no connection to the research API or database. Automatic public Overview visits can increase Esri service usage. The private explorer still waits for manual map activation.
 
 CEII is an independent research project with no agency affiliation or endorsement. It covers one county, one year and one modeled source category. The [scientific validation](docs/scientific-validation.md) documents the comparison with CARB’s printed values and the remaining uncertainties.
 

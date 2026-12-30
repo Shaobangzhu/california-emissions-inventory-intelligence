@@ -334,60 +334,10 @@ select {
 .hazeToggle[aria-pressed="true"] span::before {
   margin-left: auto;
 }
-.tabs.dimensions {
-  gap: 3px;
-  flex-wrap: nowrap;
-}
-.dimensions button {
-  position: relative;
-  min-width: 54px;
-  border: 1px solid transparent;
-  padding: 7px 12px;
-}
-.dimensions .gold {
-  background: #fff2d9;
-  border-color: #e59a32;
-  color: #753c08;
-}
-.gold svg {
-  color: #af5509;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .dimensions .pulse {
-    animation: goldenPulse 1.55s ease-in-out 3;
-  }
-  .dimensions .pulse::after {
-    content: "";
-    pointer-events: none;
-    position: absolute;
-    inset: -1px;
-    border: 2px solid #f69216;
-    border-radius: inherit;
-    opacity: 0;
-    animation: goldenRing 1.55s ease-out 3;
-  }
-}
-@keyframes goldenPulse {
-  0%,
-  100% {
-    background: #fff2d9;
-  }
-  42% {
-    background: #ffcb67;
-  }
-}
-@keyframes goldenRing {
-  0% {
-    opacity: 0;
-  }
-  22% {
-    opacity: 0.64;
-  }
-  100% {
-    opacity: 0;
-    inset: -12px;
-    border-radius: 16px;
-  }
+.dimension {
+  min-height: 40px;
+  padding: 0 8px;
+  font-size: 0.8125rem;
 }
 .atlas {
   position: relative;
@@ -448,11 +398,27 @@ select {
   padding: 6px 9px;
   margin-left: auto;
 }
+.mapPreview {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+.mapPreview .canvas {
+  min-height: 0;
+  aspect-ratio: auto;
+}
+.mapPreview .credit,
+.mapPreview .tools {
+  display: none;
+}
 .canvas .notice {
   position: absolute;
   left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
+  bottom: 8px;
+  padding: 6px 12px;
+  font-size: 0.875rem;
+  white-space: nowrap;
+  transform: translateX(-50%);
   background: white;
   pointer-events: none;
 }
@@ -917,10 +883,6 @@ footer {
   select {
     font-size: 0.8125rem;
   }
-  .tabs.dimensions button {
-    min-width: 48px;
-    padding: 6px 8px;
-  }
   .mapActions {
     inset: 9px 8px auto;
   }
@@ -1104,7 +1066,7 @@ footer {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
   }
-  .mapOptions:has(.windToggle) .dimensions {
+  .mapOptions:has(.windToggle) .dimension {
     grid-column: 2;
     grid-row: 1 / 3;
   }
