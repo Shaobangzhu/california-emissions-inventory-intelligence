@@ -2,25 +2,27 @@
 
 # California Emissions Inventory Intelligence
 
-**[Open the live demo](https://13.184.127.99/)** · [Santa Ana wind analysis](docs/santa-ana.md) · [Local setup](#fresh-development-setup)
+**[Explore Riverside County in 3D](https://13.184.127.99/)** · [Road dust estimates](https://13.184.127.99/road-dust) · [Local setup](#fresh-development-setup)
 
-Explore **2023 air quality in Riverside County, California** across six monitoring stations. Compare PM₁₀ and PM₂.₅ observations, follow wind through mountain passes in ArcGIS 3D, and investigate which roads contribute the most dust.
+In 2023, **Mecca had the highest annual average PM₁₀ concentration** among six Riverside County monitors at **44.0 µg/m³**. Lake Elsinore ranked last by annual average but second by its highest daily average.
 
-[![Six Riverside County monitors on 3D terrain with blue wind streamlines through the San Gorgonio Pass and Coachella Valley](docs/images/ceii-santa-ana.webp)](docs/santa-ana.md#visual-walkthrough)
+The live demo opens in ArcGIS 3D with **Station haze** and **Santa Ana Winds** on. Select a station to see its rank and how many days it reported data.
 
-_V1.2 local preview · Santa Ana winds on October 30, 2023 at 8 AM PDT · Station labels show 2023 annual mean PM₁₀ in µg/m³._
+[![Six Riverside County monitors on 3D terrain with blue wind streamlines through the San Gorgonio Pass and Coachella Valley](docs/images/ceii-santa-ana.webp)](https://13.184.127.99/)
+
+_V1.2 reference image · Labels show 2023 annual mean PM₁₀ in µg/m³. Blue lines show modeled wind on October 30, 2023 at 8 AM PDT. [View the V1.2.1 deployment record](docs/public-demo.md#current-deployment)._
 
 ## What do the blue lines show?
 
-Follow the arrows near **Banning** and **Palm Springs**. They show how modeled wind direction varies across the mountains and valleys at a single hour. Faster pulses indicate stronger winds. The colored haze compares station readings for the selected 2023 statistic. It cannot tell us where particles traveled that morning.
+Follow the arrows near **Banning** and **Palm Springs**. They show the modeled wind direction at 8 AM during a Santa Ana event. Faster pulses indicate stronger modeled winds. The haze compares 2023 station statistics, which do not describe that hour. Its tilt illustrates wind direction only. CEII does not simulate particle transport or estimate pollution between monitors.
 
-In the **V1.2.1 local preview**, configured public Overview visits open directly in 3D with **Station haze** and **Santa Ana Winds** on. Switch haze off to isolate the wind field. [Compare desktop and mobile views](docs/santa-ana.md#visual-walkthrough) or [reproduce the NOAA HRRR analysis](docs/santa-ana.md#one-reproducible-field).
+[Compare desktop and mobile views](docs/santa-ana.md#visual-walkthrough) · [Reproduce the NOAA HRRR analysis](docs/santa-ana.md#one-reproducible-field)
 
 ## Explore the stations in 3D
 
-1. Open the [configured public preview](docs/public-demo.md#configured-local-preview) and wait for all six stations. Expand the map and rotate the terrain to see where the six monitors sit relative to mountains and valleys.
-2. Select **Lake Elsinore** on the map or in the ranking. Switch from **Annual average** to **Highest day**. The station moves from **6th to 2nd** for PM₁₀.
-3. Switch to **PM₂.₅**. Three stations reported values. Hollow markers show where PM₂.₅ data are missing. Toggle **Station haze** to compare the readings against the terrain.
+1. Open the [live map](https://13.184.127.99/) and turn off **Station haze** to isolate the wind. Expand the map and rotate the terrain to follow the flow through the mountain pass.
+2. Select **Lake Elsinore** on the map or in the ranking. Switch from **Annual average** to **Highest day** to see its PM₁₀ rank change from **6th to 2nd**.
+3. Turn haze back on and switch to **PM₂.₅**. Only three stations reported values. The other three have hollow markers and no haze.
 
 <details>
 <summary>View the full Overview dashboard with 3D station readings</summary>
@@ -56,10 +58,10 @@ The inventory estimates annual emissions in US short tons. It cannot determine h
 
 ## How CEII works
 
-- **Interactive map** · React and TypeScript load the ArcGIS Maps SDK for JavaScript on demand. The [map implementation](apps/web/src/arc.ts) uses `MapView` for 2D and `SceneView` for 3D. A [custom elevation layer](apps/web/src/terrain.ts) scales valid terrain samples while preserving missing values. [Station markers](apps/web/src/StationMarks.tsx) stay anchored to the rendered terrain as the camera moves.
+- **Interactive map** · The public Overview loads the ArcGIS Maps SDK for JavaScript automatically. Other routes skip the SDK. The [map implementation](apps/web/src/arc.ts) uses `MapView` for 2D and `SceneView` for 3D. A [custom elevation layer](apps/web/src/terrain.ts) scales valid terrain samples while preserving missing values. [Station markers](apps/web/src/StationMarks.tsx) stay anchored to the rendered terrain as the camera moves.
 - **Wind field** · An [offline Python extractor](research/santa_ana.py) converts HRRR wind vectors to geographic east and north components. The [TypeScript renderer](apps/web/src/wind.ts) loads the separately served field after 3D startup when wind is enabled and traces streamlines over the displayed terrain.
 - **Research workflow** · Python prepares the data, PostgreSQL checks and aggregates it, and a read-only [FastAPI service](docs/api.md) supports private review.
-- **Public demo** · Nginx serves a reviewed snapshot and the web application over HTTPS from Docker on AWS Lightsail. The public site has no connection to the research API or database. Automatic public Overview visits can increase Esri service usage. The private explorer still waits for manual map activation.
+- **Public demo** · On AWS Lightsail, Nginx serves the web app, a reviewed snapshot and a separate wind file over HTTPS. The [public deployment](docs/public-demo.md#current-deployment) has no connection to the research API or database. The private explorer waits for manual map activation.
 
 CEII is an independent research project with no agency affiliation or endorsement. It covers one county, one year and one modeled source category. The [scientific validation](docs/scientific-validation.md) documents the comparison with CARB’s printed values and the remaining uncertainties.
 

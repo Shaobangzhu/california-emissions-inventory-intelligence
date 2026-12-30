@@ -1,6 +1,16 @@
 # Architecture and scope
 
-The [React explorer](explorer.md) has five routes. Its FastAPI factory serves two probes, fourteen [inventory and export GETs](api.md) and two independent monitoring GETs. The process creates a lazy async SQLAlchemy engine during lifespan when a database URL is available and disposes it at shutdown. There is no import-time connection. Only the optional, user-initiated basemap contacts Esri. The browser never receives database settings.
+The [React explorer](explorer.md) has five routes and two ways to serve the results.
+
+## Public demo
+
+The [Lightsail deployment](public-demo.md#current-deployment) serves static files over HTTPS. The browser reads a reviewed snapshot. On Overview it also reads the restricted browser configuration, requests the Esri basemap and elevation, then loads the separate historical wind field when the 3D scene is ready. The other four routes skip map initialization. Public requests never reach FastAPI or PostgreSQL.
+
+If ArcGIS fails, the local locator and rankings remain available. If the wind file fails, the terrain and station readings remain usable.
+
+## Private research
+
+The private explorer waits for explicit map activation. Its FastAPI factory serves two probes, fourteen [inventory and export GETs](api.md) and two independent monitoring GETs. The process creates a lazy async SQLAlchemy engine during lifespan when a database URL is available and disposes it at shutdown. There is no import-time connection. The browser never receives database settings.
 
 | GET | HTTP | JSON | Meaning |
 |---|---:|---|---|
@@ -27,9 +37,9 @@ Offline acquisition → immutable raw snapshots → validation and normalization
 | 3 | Estimation and scientific QA accepted with documented rounding and exception policy |
 | 4 | Read-only inventory analytics implemented for local review, public exposure disabled |
 | 5 | ArcGIS and reporting UI for verified geography |
-| 6 | AWS Lightsail and Docker Compose, legacy hosting configuration retirement, validation, recovery rehearsal and separately approved release |
+| 6 | Public web deployment on AWS Lightsail with Docker Compose and HTTPS |
 
-V1 target is January 4, 2027, subject to review. Scope is one county, 2023 and two nested fractions. Overview, Road dust, How it works, Data checks and Sources use React Router, native charts and a deferred ArcGIS map. Mobile-source and community pages remain deferred. A county display needs no PostGIS, orchestration or extra services. No public write, ingestion or administration endpoints are planned here.
+The demo covers Riverside County in 2023 and two nested particle fractions. The five views use React Router and native charts. Only Overview uses ArcGIS. Mobile-source and community pages remain deferred. A county display needs no PostGIS, orchestration or extra services. No public write, ingestion or administration endpoints are planned here.
 
 ## Request boundaries
 
