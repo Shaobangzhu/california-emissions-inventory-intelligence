@@ -1,6 +1,6 @@
 # Native SQL catalog
 
-Use the shell function and dataset variable from the [runbook](../README.md#offline-riverside-benchmark). The Python runner binds `:dataset` and selects only the [seven packaged files](../apps/api/src/ceii/inventory/sql). A dataset determines one year and county. Unknown versions and names fail. Q03–Q06 require an empty Q02 before returning calculations. Each command runs in one read-only snapshot. Mass always means published uncontrolled primary PM in US short tons/year. The two particle sizes overlap.
+Use the shell function and dataset variable from the [runbook](development.md#offline-riverside-benchmark). The Python runner binds `:dataset` and selects only the [seven packaged files](../apps/api/src/ceii/inventory/sql). A dataset determines one year and county. Unknown versions and names fail. Q03–Q06 require an empty Q02 before returning calculations. Each command runs in one read-only snapshot. Mass always means published uncontrolled primary PM in US short tons/year. The two particle sizes overlap.
 
 | Command and question | Input and grain | Calculation and expected interpretation |
 |---|---|---|
@@ -40,7 +40,7 @@ PY
 
 ## Estimation reports
 
-Use `estimate_dust analyze --run "$runid" --report q08` from the [estimation runbook](../README.md#offline-estimation). A [separate registry](../apps/api/src/ceii/estimation/sql) binds dataset and run, after matching every persisted fact against the verified batch. The counts below are for the reviewed candidate. PM10 and PM2.5 are nested. Select one pollutant, path, scenario and aggregation level before summing. Activity repeats across pollutants.
+Use `estimate_dust analyze --run "$runid" --report q08` from the [estimation runbook](development.md#offline-estimation). A [separate registry](../apps/api/src/ceii/estimation/sql) binds dataset and run, after matching every persisted fact against the verified batch. The counts below are for the reviewed candidate. PM10 and PM2.5 are nested. Select one pollutant, path, scenario and aggregation level before summing. Activity repeats across pollutants.
 
 | Query | Rows | Grain and denominator |
 |---|---:|---|

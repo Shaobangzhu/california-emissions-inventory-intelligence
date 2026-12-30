@@ -64,7 +64,7 @@ Use a **fresh** project and the loopback-only local review above, for example `p
 
 ### Verify and prepare on the development host
 
-From the root use the [retained installation checks](../README.md#reopen-the-verified-explorer) and local uv exports. Confirm this checkout, the generated loopback port, `ceii_test` database and role, PostgreSQL 18 and head `0002_estimation`. Keep the existing archive, credentials and volume. Stop on any mismatch. Run the following read-only gates before creating the package. Use the existing review environment. No acquisition or scientific load is needed.
+From the root use the [retained installation checks](development.md#reopen-the-verified-explorer) and local uv exports. Confirm this checkout, the generated loopback port, `ceii_test` database and role, PostgreSQL 18 and head `0002_estimation`. Keep the existing archive, credentials and volume. Stop on any mismatch. Run the following read-only gates before creating the package. Use the existing review environment. No acquisition or scientific load is needed.
 
 ```sh
 id=bc71193522fc83b96055aa70585879119c3d6cc0a2161b43cc1a70ad0c13d11a

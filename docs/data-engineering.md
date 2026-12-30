@@ -1,6 +1,6 @@
 # Riverside data engineering
 
-The [runbook](../README.md#offline-riverside-benchmark) uses the API project's locked `data` group. Pandas handles grouping, typed frames and joins. Its NumPy dependency supports frame operations. Decimal objects preserve the printed values. The research environment separately pins PDF, shapefile and geometry readers. FastAPI, the browser and Alembic have no ingestion hooks.
+The [runbook](development.md#offline-riverside-benchmark) uses the API project's locked `data` group. Pandas handles grouping, typed frames and joins. Its NumPy dependency supports frame operations. Decimal objects preserve the printed values. The research environment separately pins PDF, shapefile and geometry readers. FastAPI, the browser and Alembic have no ingestion hooks.
 
 ```mermaid
 flowchart LR

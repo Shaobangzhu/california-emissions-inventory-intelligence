@@ -97,7 +97,7 @@ with tempfile.TemporaryDirectory() as tmp:
 PY
 ```
 
-Run the [strict inventory gate](../README.md#offline-riverside-benchmark) afterward. It verifies the three complete pinned registry rows and consumes the exact checked bytes. The separate manifest-only check remains useful in CI without local files. The optional GIS reference is the archived ZIP, member `tl_2023_us_county.shp`, GEOID 06065 and accompanying original PRJ. Preserve the archive intact for later map review.
+Run the [strict inventory gate](../docs/development.md#offline-riverside-benchmark) afterward. It verifies the three complete pinned registry rows and consumes the exact checked bytes. The separate manifest-only check remains useful in CI without local files. The optional GIS reference is the archived ZIP, member `tl_2023_us_county.shp`, GEOID 06065 and accompanying original PRJ. Preserve the archive intact for later map review.
 
 ## Monitoring archive
 

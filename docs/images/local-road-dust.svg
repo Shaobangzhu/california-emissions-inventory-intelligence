@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="212" viewBox="0 0 860 212" role="img" aria-labelledby="title desc">
+  <title id="title">Local roads in the 2023 Riverside County paved road dust inventory</title>
+  <desc id="desc">Local roads receive 7% of county vehicle miles and account for 53.2% of modeled PM10 emissions from paved road dust. The model assigns a higher silt loading to local roads.</desc>
+  <rect width="860" height="212" rx="16" fill="#f5f8f5"/>
+  <!-- Both rings begin at noon. Each arc is the labeled fraction of its own total. -->
+  <g fill="none" stroke-width="14" stroke="#dce8e4">
+    <circle cx="159" cy="86" r="56"/>
+    <circle cx="701" cy="86" r="56"/>
+    <circle cx="159" cy="86" r="56" transform="rotate(-90 159 86)" stroke="#007466" stroke-dasharray="24.6301 351.8584"/>
+    <circle cx="701" cy="86" r="56" transform="rotate(-90 701 86)" stroke="#ce6123" stroke-dasharray="187.1887 351.8584"/>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" text-anchor="middle" fill="#123d35">
+    <g font-size="32" font-weight="700">
+      <text x="159" y="97">7%</text>
+      <text x="701" y="96" font-size="29">53.2%</text>
+    </g>
+    <g font-weight="600" font-size="20">
+      <text x="159" y="181">Vehicle miles</text>
+      <text x="701" y="181">Road dust PM₁₀</text>
+    </g>
+    <text x="430" y="160" font-size="19" font-weight="bold">More silt per m²</text>
+    <text x="430" y="184" font-size="17" fill="#385c54">More dust per mile</text>
+  </g>
+  <g fill="none" stroke="#79958e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M248 87H322M538 87H610l-8-7m8 7-8 7"/>
+  </g>
+  <!-- Illustration of loose material on a paved road. -->
+  <g transform="translate(430 85)">
+    <path fill="#dbe9e0" d="M-94 32Q-76 7-54 12Q-28-13-12 6Q15-20 44-4Q66-15 96 32Z"/>
+    <path fill="#adccc0" d="M-94 32Q-61 10-37 19Q-11 28 16 13T96 32Z"/>
+    <path fill="#216458" d="M-63 39C-52 16 29 12-4-12L6-12C55 10 0 19 4 39Z"/>
+    <path d="M-30 38C-21 16 42 10 1-11" stroke="#fff" fill="none" stroke-dasharray="10 7" stroke-width="2.6"/>
+    <g fill="#c3632b">
+      <circle cx="21" cy="-12" r="3"/><circle cx="10" cy="-25" r="4"/>
+      <circle cx="0" cy="-38" r="2.5"/><circle cx="21" cy="-49" r="3"/>
+      <circle cx="43" cy="-31" r="3"/><circle cx="58" cy="-45" r="2"/>
+      <circle cx="29" cy="-33" r="6" opacity=".55"/><circle cx="36" cy="-15" r="4.5" opacity=".55"/>
+      <circle cx="50" cy="-55" r="5" opacity=".4"/><circle cx="63" cy="-24" r="3.5" opacity=".65"/>
+    </g>
+  </g>
+</svg>
