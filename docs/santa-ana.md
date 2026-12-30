@@ -1,6 +1,6 @@
-# CEII V1.2 — Atmospheric Wind Visualization
+# Santa Ana winds over Riverside County
 
-The [V1.2.1 public preview](public-demo.md#configured-local-preview) opens Overview in 3D with **Station haze** on. **Santa Ana Winds** loads automatically after scene initialization. Turn off haze to isolate the wind. Private research still requires manual activation of 3D and wind.
+Open the [live 3D map](https://13.184.127.99/) and switch off **Station haze** to see the modeled wind alone. Since [V1.2.1](public-demo.md#current-deployment), the public Overview starts with both layers enabled and loads **Santa Ana Winds** once the scene is ready. Private research still requires manual activation of 3D and wind.
 
 ## Visual walkthrough
 
@@ -58,7 +58,7 @@ Mean midpoint speed `s` maps to `clamp(17 + 8.2 × s, 25, 115)` CSS pixels per s
 
 During camera motion or terrain updates, the view reprojects every other cached track. It keeps the previous cycle if the projected duration changes by less than 10%. Terrain and sight-line checks for these tracks run at most every 80 ms. Between checks, samples that shift more than 12 px are omitted. Fast moves or a new extent can temporarily leave few or no lines. The full field is redrawn after 140 ms of settled camera and ground. Visibility checks at discrete points cannot resolve every small ridge.
 
-With both switches on, the station haze core stays anchored. SceneView projects a short local downwind step on the displayed surface. Three wisps shift by 25%, 55% and 100% of a screen offset in that direction. The offset is capped at 17 CSS pixels or 20% of the nearest reported station gap, whichever is smaller. Narrow screens and weaker winds reduce it further. This symbol conveys no travel distance or downwind concentration. Reduced motion keeps static arrows and disables the 360 ms haze transition. The owner approved the V1.2 local visual and scientific review with all five design findings closed. The V1.2.1 candidate still requires [local owner review](public-demo.md#configured-local-preview).
+With both switches on, the station haze core stays anchored. SceneView projects a short local downwind step on the displayed surface. Three wisps shift by 25%, 55% and 100% of a screen offset in that direction. The offset is capped at 17 CSS pixels or 20% of the nearest reported station gap, whichever is smaller. Narrow screens and weaker winds reduce it further. This symbol conveys no travel distance or downwind concentration. Reduced motion keeps static arrows and disables the 360 ms haze transition. The owner approved the V1.2 local visual and scientific review with all five design findings closed. V1.2.1 changed the public startup defaults and retained the same wind field and PM snapshot.
 
 ## Local acceptance
 
