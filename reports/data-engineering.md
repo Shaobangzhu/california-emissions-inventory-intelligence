@@ -4,7 +4,7 @@
 
 ## Evidence chain
 
-The [registry](../data/manifest.json) matched 24 of 24 archived files. The CARB September 2026 Section 7.9 PDF (672387 bytes), pilot CSV (1835) and context JSON (1043) passed complete record pins, signature, length and SHA-256 checks. An isolated extraction from the verified PDF reproduced both derivative digests. The original and processed files were preserved. Use the [runbook](../README.md#offline-riverside-benchmark) to inspect all digests.
+The [registry](../data/manifest.json) matched 24 of 24 archived files. The CARB September 2026 Section 7.9 PDF (672387 bytes), pilot CSV (1835) and context JSON (1043) passed complete record pins, signature, length and SHA-256 checks. An isolated extraction from the verified PDF reproduced both derivative digests. The original and processed files were preserved. Use the [runbook](../docs/development.md#offline-riverside-benchmark) to inspect all digests.
 
 The protected ceii01 test service returned PostgreSQL 18.7, ceii_test as database and login, on loopback port 55432. One head `0001_riverside` introduced eight domain relations and 28 checks. Repeated upgrade and Alembic metadata comparison passed. In a fresh source-only Compose project the sequence was zero domain tables, eight, zero after reversal, then eight on re-upgrade. API lifespan also succeeded without Pandas or scientific files.
 

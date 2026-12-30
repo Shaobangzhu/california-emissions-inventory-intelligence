@@ -9,7 +9,7 @@ The [generated OpenAPI contract](openapi.json) specifies the response fields, qu
 
 ## Local preview
 
-Use the [root setup and ownership checks](../README.md#offline-riverside-benchmark). Preserve all existing credentials. Require a verified project directory, named volume, loopback port, PostgreSQL 18, ceii_test database and role, and revision 0002_estimation. Use the verified local archive and matching existing run. Never use the ordinary application database for migrations. From the root with the README uv environment and port 8000 free, run the following.
+Use the [root setup and ownership checks](development.md#offline-riverside-benchmark). Preserve all existing credentials. Require a verified project directory, named volume, loopback port, PostgreSQL 18, ceii_test database and role, and revision 0002_estimation. Use the verified local archive and matching existing run. Never use the ordinary application database for migrations. From the root with the README uv environment and port 8000 free, run the following.
 
 ```sh
 id=bc71193522fc83b96055aa70585879119c3d6cc0a2161b43cc1a70ad0c13d11a
@@ -104,7 +104,7 @@ Retain exact decimal strings for details and export. Convert only for chart rend
 
 ## Monitoring reads
 
-Normal startup disables both selections. The two-identifier command selects only inventory. Add `--monitoring "$air"` for [combined preview](../README.md#reopen-the-verified-explorer) or use only that option for observations. The same local development and generated test-target guard applies. An absent or changed requested artifact stops startup. Once selected, monitoring is independent of inventory queries and readiness.
+Normal startup disables both selections. The two-identifier command selects only inventory. Add `--monitoring "$air"` for [combined preview](development.md#reopen-the-verified-explorer) or use only that option for observations. The same local development and generated test-target guard applies. An absent or changed requested artifact stops startup. Once selected, monitoring is independent of inventory queries and readiness.
 
 | GET | Contract |
 |---|---|

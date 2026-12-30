@@ -197,7 +197,7 @@ The advisory review covered the hashed API lock export with development and data
 
 ## 17. Manual Verification Instructions
 
-Use the repository root and separate terminals. For this existing installation first inspect the stopped or running service. Never regenerate credentials. On another installation follow [fresh setup](../README.md#fresh-development-setup) and the prior offline gates first.
+Use the repository root and separate terminals. For this existing installation first inspect the stopped or running service. Never regenerate credentials. On another installation follow [fresh setup](../docs/development.md#fresh-development-setup) and the prior offline gates first.
 
 ```sh
 export PATH="$PWD/.tools:$PATH" UV_CACHE_DIR="$PWD/.cache/uv" UV_PYTHON_INSTALL_DIR="$PWD/.tools/python"

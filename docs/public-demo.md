@@ -1,6 +1,6 @@
 # Riverside public demo
 
-The [live demo](https://13.184.127.99/) presents an approved static snapshot of the 2023 Riverside County analysis. The [private pipeline](../README.md#reopen-the-verified-explorer) remains the source of the calculations. The public web container has no API or database connection.
+The [live demo](https://13.184.127.99/) presents an approved static snapshot of the 2023 Riverside County analysis. The [private pipeline](development.md#reopen-the-verified-explorer) remains the source of the calculations. The public web container has no API or database connection.
 
 ## Current deployment
 
@@ -98,7 +98,7 @@ Confirm the embedded scene starts north up, showing all six stations without foc
 
 ## Generate on clu-msi-dev
 
-Start at the repository root with the existing review environment, original archives and retained development database running. Follow the [ownership checks](../README.md#reopen-the-verified-explorer) first. Expect this checkout, the generated loopback port, PostgreSQL 18, ceii_test for the database and role, and head 0002_estimation. Leave the private package and credentials in place. Never run migrations or api-check against this retained installation. Stop on any failed check.
+Start at the repository root with the existing review environment, original archives and retained development database running. Follow the [ownership checks](development.md#reopen-the-verified-explorer) first. Expect this checkout, the generated loopback port, PostgreSQL 18, ceii_test for the database and role, and head 0002_estimation. Leave the private package and credentials in place. Never run migrations or api-check against this retained installation. Stop on any failed check.
 
 ```sh
 export PATH="$PWD/.tools:$PATH" UV_CACHE_DIR="$PWD/.cache/uv" UV_PYTHON_INSTALL_DIR="$PWD/.tools/python"
@@ -137,7 +137,7 @@ curl -fsS http://127.0.0.1:18081/snapshot.json | sha256sum
 
 Expect one web container on 127.0.0.1:18081 and the same digest. The [standalone project](../compose.public.yaml) mounts one file read-only, checks the serving copy before every Nginx start and has no backend or private network attachment. The public target runs `npm run build -- --mode public` with Vite env files disabled and the key overridden to empty. Default builds keep the private client. Only the five routes, static assets, license notices, snapshot and optional runtime JSON are served.
 
-The browser suite requires the keyless preview and the reviewed field at `~/.cache/ceii-wind/<wind-sha256>.json` on the test host. On a fresh host, save the [verified extractor output](santa-ana.md#one-reproducible-field) there under its digest. Playwright checks the file and intercepts the same-origin wind request with those bytes. It checks 1440 and 375 px, hard refreshes, selection, keyboard operation, fallback, blocked paths and malformed data. The SDK tests intercept the style and elevation services locally with dummy credentials, an empty basemap and synthetic tiles above and below sea level. They check the single 6× ground layer, displayed samples, station alignment, interaction and attribution. A 1920 × 950 expanded scene adds a synthetic ridge to check Banning visibility, natural occlusion and recovery. Screenshots stay in ignored `.cache/public-review/`. The ordinary [checks](../README.md#run-checks-before-starting-interactive-servers) use synthetic fixtures and a separate disposable generated database.
+The browser suite requires the keyless preview and the reviewed field at `~/.cache/ceii-wind/<wind-sha256>.json` on the test host. On a fresh host, save the [verified extractor output](santa-ana.md#one-reproducible-field) there under its digest. Playwright checks the file and intercepts the same-origin wind request with those bytes. It checks 1440 and 375 px, hard refreshes, selection, keyboard operation, fallback, blocked paths and malformed data. The SDK tests intercept the style and elevation services locally with dummy credentials, an empty basemap and synthetic tiles above and below sea level. They check the single 6× ground layer, displayed samples, station alignment, interaction and attribution. A 1920 × 950 expanded scene adds a synthetic ridge to check Banning visibility, natural occlusion and recovery. Screenshots stay in ignored `.cache/public-review/`. The ordinary [checks](development.md#run-checks-before-starting-interactive-servers) use synthetic fixtures and a separate disposable generated database.
 
 **Live terrain regression check.** Use the [configured local preview](#configured-local-preview) with the approved snapshot. After terrain settles, confirm six stations on opening, expansion, resize and **Reset extent** on desktop and mobile for both pollutants and statistics. Check Banning (PM10 annual 21.8 µg/m³, 58 days, PM2.5 unreported), separate western haze, teal contrast, Topographic Base labels and relief across San Jacinto to Mecca. Rotate, tilt, zoom and pan, then check list focus, **Reset north**, attribution and the 3D-only note “Terrain vertically exaggerated 6× for visualization.” Synthetic tiles cannot establish live visibility or visual quality.
 

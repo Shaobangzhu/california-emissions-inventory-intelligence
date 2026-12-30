@@ -1,6 +1,6 @@
 # Riverside area source estimation evidence
 
-**December 22, 2026 · Local engineering PASS. Scientific benchmark reproduced at reviewed precision. Owner acceptance pending.** This record covers the [offline commands](../README.md#offline-estimation). It authorizes no publication or deployment.
+**December 22, 2026 · Local engineering PASS. Scientific benchmark reproduced at reviewed precision. Owner acceptance pending.** This record covers the [offline commands](../docs/development.md#offline-estimation). It authorizes no publication or deployment.
 
 ## Plain-language summary
 
@@ -38,7 +38,7 @@ Commands use the README environment. Successful final gates below exited 0. The 
 | Root | `sh scripts/api-check.sh` | uv lock and sync with data, Ruff, format, strict mypy, one 0002_estimation head, current and drift checks, 116 pytest passes in 28.50 s |
 | Root | `sh scripts/check-reversal.sh` | Fresh installs, repeated upgrade, rejected invalid states, predecessor fixture preservation, re-upgrade, full reversal, 116 repeat passes in 24.92 s |
 | apps/api | `uv run --locked --group data python ../../research/acceptance.py` | Verified source and Q01–Q07 targets |
-| apps/api | [Estimation CLI and independent acceptance](../README.md#offline-estimation) | 64 masses, 16 factors, maximum relative factor error 4.06e-50. Q08–Q12 returned 1500/120/16/56/30 rows |
+| apps/api | [Estimation CLI and independent acceptance](../docs/development.md#offline-estimation) | 64 masses, 16 factors, maximum relative factor error 4.06e-50. Q08–Q12 returned 1500/120/16/56/30 rows |
 | Root | `sh scripts/web-check.sh` | Locked install, lint, types, 7 tests and build |
 | e2e | `npm ci && npx playwright install chromium && npm run test:e2e` | 2 passes including real readiness |
 | Root | `python3 research/worksheet.py --manifest`, `python3 -m unittest discover -s research` | 24 matches and 4 passes |
