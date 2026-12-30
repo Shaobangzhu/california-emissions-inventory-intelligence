@@ -11,6 +11,7 @@ type Props = {
   haze: boolean;
   wind?: import("./wind").Wind;
   focus?: { id: string };
+  sceneReady?: (signal: AbortSignal) => void;
   fail: () => void;
 };
 type Session = Awaited<ReturnType<typeof import("./arc").mount>>;
@@ -82,7 +83,12 @@ function Arc(props: Props) {
       }
     }
     const timer = setTimeout(fail, 30000);
-    void basemapKey(signal)
+    // StrictMode can dispose the first mount before the request starts.
+    void Promise.resolve()
+      .then(() => {
+        signal.throwIfAborted();
+        return basemapKey(signal);
+      })
       .then(async (key) => {
         signal.throwIfAborted();
         if (!key) return fail();
@@ -103,7 +109,10 @@ function Arc(props: Props) {
           },
         );
         clearTimeout(timer);
-        if (!signal.aborted) setSession(live);
+        if (signal.aborted) return;
+        setSession(live);
+        if (current.current.surface === "scene")
+          current.current.sceneReady?.(signal);
       })
       .catch(fail);
     return () => {
@@ -113,7 +122,7 @@ function Arc(props: Props) {
   }, []);
   return (
     <div className="canvas">
-      <div ref={host} className="arcHost" />
+      <div ref={host} className="arcHost" inert={!session} />
       {session && frame && (
         <svg
           className="overlay"
@@ -198,9 +207,16 @@ function Arc(props: Props) {
         </span>
       )}
       {!session ? (
-        <div className="notice" role="status">
-          Opening ArcGIS…
-        </div>
+        <>
+          <div className="mapPreview" inert aria-hidden="true">
+            <Locator {...props} surface="locator" />
+          </div>
+          <div className="notice" role="status">
+            {props.surface === "scene"
+              ? "Loading 3D terrain…"
+              : "Loading 2D map…"}
+          </div>
+        </>
       ) : (
         <div className="tools arcTools">
           <button aria-label="Zoom out" onClick={() => session.zoom(-1)}>

@@ -238,12 +238,12 @@ it("accepts private research data and rejects mode changes and downloads", async
   expect(stations.safeParse({ ...sample, mode: "public" }).success).toBe(false);
 });
 
-function monitoring() {
+function monitoring(autoScene = false) {
   vi.stubEnv("VITE_ARCGIS_API_KEY", "fictional");
   const app = render(
     <StrictMode>
       <MemoryRouter>
-        <Monitoring data={stations.parse(sample)} />
+        <Monitoring autoScene={autoScene} data={stations.parse(sample)} />
       </MemoryRouter>
     </StrictMode>,
   );
@@ -279,7 +279,7 @@ it("opens 3D directly and focuses only explicit choices, including repeated and 
   expect(haze()).toHaveLength(6);
   expect(fetchMock).not.toHaveBeenCalled();
   expect(sdk.mount).not.toHaveBeenCalled();
-  await user.click(button("3D"));
+  await user.click(button("View in 3D"));
   await screen.findByRole("button", { name: "Reset north" });
   expect(screen.getByText(note)).toBeTruthy();
   expect(
@@ -319,7 +319,7 @@ it("opens 3D directly and focuses only explicit choices, including repeated and 
   );
   expect(container.querySelector(".detail")?.textContent).not.toContain("Rank");
   expect(sdk.mount).toHaveBeenCalledOnce();
-  await user.click(button("2D"));
+  await user.click(button("Return to locator"));
   expect(screen.queryByText(note)).toBeNull();
   expect(session.update.mock.calls.at(-1)![0]).toEqual(
     rank(original, "PM2.5", "peak").points,
@@ -340,11 +340,11 @@ it("restores the live 2D surface and ignores events and completion from the aban
   const { user, button, container, unmount } = monitoring();
   await user.click(button(/Explore in ArcGIS/));
   await waitFor(() => expect(live.update).toHaveBeenCalled());
-  await user.click(button("3D"));
+  await user.click(button("View in 3D"));
   await waitFor(() => expect(sdk.mount).toHaveBeenCalledTimes(2));
   expect(sdk.mount.mock.calls[0]![3].aborted).toBe(true);
   const scene = sdk.mount.mock.calls[1]!;
-  await user.click(button("2D"));
+  await user.click(button("View in 2D"));
   await waitFor(() => expect(sdk.mount).toHaveBeenCalledTimes(3));
   expect(screen.queryByText(/Terrain vertically exaggerated/)).toBeNull();
   expect(scene[3].aborted).toBe(true);
@@ -375,46 +375,48 @@ it("bounds stalled 3D initialization and waits for an explicit retry", async () 
   const { button } = monitoring();
   vi.useFakeTimers();
   try {
-    await act(async () => button("3D").click());
+    await act(async () => button("View in 3D").click());
     await vi.dynamicImportSettled();
     await act(async () => vi.advanceTimersByTimeAsync(30000));
     expect(sdk.mount.mock.calls[0]![3].aborted).toBe(true);
     expect(screen.getByRole("alert").textContent).toContain("local locator");
-    expect(button("3D").classList.contains("gold")).toBe(false);
+    expect(button("Retry 3D")).toBeTruthy();
     await act(async () => {
       deferred.resolve();
       await vi.advanceTimersByTimeAsync(60000);
     });
     expect(sdk.mount).toHaveBeenCalledOnce();
-    await act(async () => button("Retry ArcGIS").click());
+    await act(async () => button("Retry 3D").click());
     await vi.dynamicImportSettled();
     expect(sdk.mount.mock.calls[1]![6]).toBe(true);
-    expect(button("2D").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByLabelText(/Local station locator/)).toBeTruthy();
   } finally {
     vi.useRealTimers();
   }
 });
 
-it("keeps wind opt-in and recovers independently from a missing or changed field", async () => {
+it("keeps private wind opt-in and handles missing, changed and timed-out fields", async () => {
   sdk.mount.mockResolvedValue({ update: vi.fn(), setWind: vi.fn() });
   const { user, button } = monitoring();
   const name = "Santa Ana Winds";
   expect(screen.queryByRole("button", { name })).toBeNull();
-  await user.click(button("3D"));
+  await user.click(button("View in 3D"));
   await screen.findByRole("button", { name: "Reset north" });
   expect(fetchMock).not.toHaveBeenCalled();
   expect(button(name).getAttribute("aria-pressed")).toBe("false");
   fetchMock
     .mockResolvedValueOnce(new Response(null, { status: 404 }))
-    .mockResolvedValueOnce(new Response("{}"));
-  for (let i = 0; i < 2; i++) {
+    .mockResolvedValueOnce(new Response("{}"))
+    .mockRejectedValueOnce(new DOMException("Timed out", "TimeoutError"));
+  for (let i = 0; i < 3; i++) {
     await user.click(button(name));
     expect(await screen.findByText(/Wind unavailable/)).toBeTruthy();
     expect(button("Station haze").getAttribute("aria-pressed")).toBe("true");
     expect(button(name).getAttribute("aria-pressed")).toBe("false");
   }
-  expect(fetchMock).toHaveBeenCalledTimes(2);
-  await user.click(button("2D"));
+  expect(fetchMock).toHaveBeenCalledTimes(3);
+  expect(sdk.mount).toHaveBeenCalledOnce();
+  await user.click(button("View in 2D"));
   expect(screen.queryByRole("button", { name })).toBeNull();
   expect(screen.queryByText(/Wind unavailable/)).toBeNull();
 });
@@ -463,7 +465,7 @@ it("leans only reported wisps in screen pixels without changing station readings
     },
   );
   const { user, button, container, unmount } = monitoring();
-  await user.click(button("3D"));
+  await user.click(button("View in 3D"));
   await screen.findByRole("button", { name: "Reset north" });
   const toggle = button("Santa Ana Winds");
   const haze = () => Array.from(container.querySelectorAll(".stationHaze"));
@@ -577,7 +579,7 @@ it("retries with haze off and detaches the loaded field before re-entering 3D", 
   sdk.mount.mockResolvedValue({ update: vi.fn(), setWind });
   const { user, button, container } = monitoring();
   await user.click(button("Station haze"));
-  await user.click(button("3D"));
+  await user.click(button("View in 3D"));
   await screen.findByRole("button", { name: "Reset north" });
   const toggle = button("Santa Ana Winds");
   await user.click(toggle);
@@ -586,14 +588,15 @@ it("retries with haze off and detaches the loaded field before re-entering 3D", 
   await user.click(toggle);
   await waitFor(() => expect(setWind).toHaveBeenCalledWith(field));
   expect(button("Station haze").getAttribute("aria-pressed")).toBe("false");
-  await user.click(button("2D"));
+  await user.click(button("View in 2D"));
   expect(setWind).toHaveBeenLastCalledWith(undefined);
   expect(container.querySelector(".windNote")).toBeNull();
-  await user.click(button("3D"));
+  await user.click(button("View in 3D"));
   await screen.findByRole("button", { name: "Reset north" });
-  expect(button("Santa Ana Winds").getAttribute("aria-pressed")).toBe("false");
-  expect(load).toHaveBeenCalledTimes(2);
-  expect(setWind).toHaveBeenCalledTimes(2);
+  expect(button("Santa Ana Winds").getAttribute("aria-pressed")).toBe("true");
+  await waitFor(() => expect(setWind).toHaveBeenLastCalledWith(field));
+  expect(load).toHaveBeenCalledTimes(3);
+  expect(setWind).toHaveBeenCalledTimes(3);
 });
 
 it("discards late wind loads after toggle-off, 2D and scene failure", async () => {
@@ -603,11 +606,12 @@ it("discards late wind loads after toggle-off, 2D and scene failure", async () =
   sdk.mount.mockResolvedValue({ update: vi.fn(), setWind });
   const { user, button, container } = monitoring();
   const name = "Santa Ana Winds";
-  for (const exit of [name, "2D", "failure"]) {
-    if (!screen.queryByRole("button", { name })) await user.click(button("3D"));
+  for (const exit of [name, "View in 2D", "failure"]) {
+    if (!screen.queryByRole("button", { name }))
+      await user.click(button("View in 3D"));
     await screen.findByRole("button", { name: "Reset north" });
-    expect(button(name).getAttribute("aria-pressed")).toBe("false");
-    await user.click(button(name));
+    if (exit !== "failure") await user.click(button(name));
+    expect(button(name).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByText(/Loading historical wind/)).toBeTruthy();
     if (exit === "failure")
       await act(async () => sdk.mount.mock.calls.at(-1)?.[4]());
@@ -618,4 +622,71 @@ it("discards late wind loads after toggle-off, 2D and scene failure", async () =
   expect(setWind).not.toHaveBeenCalled();
   expect(container.querySelector(".windNote")).toBeNull();
   expect(screen.getByRole("alert").textContent).toContain("local locator");
+});
+
+it("starts one public scene under StrictMode and waits for readiness before loading wind", async () => {
+  vi.stubEnv("MODE", "public");
+  fetchMock.mockResolvedValueOnce(
+    Response.json({ arcgisApiKey: "x".repeat(48) }),
+  );
+  const pending = Promise.withResolvers<{
+    update: () => void;
+    setWind: () => void;
+  }>();
+  sdk.mount.mockReturnValueOnce(pending.promise);
+  const load = vi.spyOn(wind, "loadWind").mockResolvedValue(field);
+  const { button, container, unmount } = monitoring(true);
+  expect(screen.getByText("Loading 3D terrain…")).toBeTruthy();
+  expect(container.querySelectorAll(".rank")).toHaveLength(6);
+  expect(screen.queryByRole("button", { name: "Fiction 5, 5" })).toBeNull();
+  expect(button("Station haze").getAttribute("aria-pressed")).toBe("true");
+  expect(button("Santa Ana Winds").getAttribute("aria-pressed")).toBe("true");
+  await waitFor(() => expect(sdk.mount).toHaveBeenCalledOnce());
+  expect(fetchMock).toHaveBeenCalledOnce();
+  expect(fetchMock).toHaveBeenCalledWith(
+    "/runtime.json",
+    expect.objectContaining({ credentials: "omit", cache: "no-store" }),
+  );
+  expect(sdk.mount.mock.calls[0]![6]).toBe(true);
+  expect(load).not.toHaveBeenCalled();
+  const setWind = vi.fn();
+  await act(async () => pending.resolve({ update: vi.fn(), setWind }));
+  expect(load).toHaveBeenCalledOnce();
+  expect(setWind).toHaveBeenCalledExactlyOnceWith(field);
+  unmount();
+  expect(load.mock.calls[0]![0].aborted).toBe(true);
+  expect(sdk.mount.mock.calls[0]![3].aborted).toBe(true);
+});
+
+it("keeps public wind and haze choices through analysis changes and rapid surface switches", async () => {
+  const load = vi.spyOn(wind, "loadWind").mockResolvedValue(field);
+  const setWind = vi.fn();
+  sdk.mount.mockResolvedValue({ update: vi.fn(), setWind });
+  const { user, button, unmount } = monitoring(true);
+  await screen.findByText(/Santa Ana Winds · Oct/);
+  await user.click(button("Santa Ana Winds"));
+  await user.click(button("Station haze"));
+  await user.click(button("PM2.5"));
+  await user.selectOptions(screen.getByLabelText("Measurement"), "peak");
+  expect(sdk.mount).toHaveBeenCalledOnce();
+  await user.click(button("View in 2D"));
+  await user.click(button("View in 3D"));
+  await screen.findByRole("button", { name: "Reset north" });
+  expect(
+    sdk.mount.mock.calls.map((call) => [call[6], call[3].aborted]),
+  ).toEqual([
+    [true, true],
+    [false, true],
+    [true, false],
+  ]);
+  expect(button("Santa Ana Winds").getAttribute("aria-pressed")).toBe("false");
+  expect(button("Station haze").getAttribute("aria-pressed")).toBe("false");
+  expect(load).toHaveBeenCalledOnce();
+  const late = Promise.withResolvers<wind.Wind>();
+  load.mockReturnValueOnce(late.promise);
+  await user.click(button("Santa Ana Winds"));
+  unmount();
+  expect(load.mock.calls[1]![0].aborted).toBe(true);
+  await act(async () => late.resolve(field));
+  expect(setWind).toHaveBeenLastCalledWith(undefined);
 });

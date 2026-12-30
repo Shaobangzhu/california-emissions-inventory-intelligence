@@ -11,7 +11,7 @@ The following record covers the original V1 deployment.
 - Owner acceptance **approved** with no findings. Browser checks covered desktop Chrome, mobile Safari over cellular, all five views, the live ArcGIS basemap, station interaction and scientific presentation.
 - Deployment checks covered HTTPS, HTTP redirection, snapshot integrity, runtime response headers and private route isolation.
 
-The steps below reproduce the **local review** on a prepared research host. The local preview intentionally omits the ArcGIS key. A new snapshot or changed scientific scope requires a new review.
+The steps below reproduce the **local review** on a prepared research host. The automated preview on port 18081 intentionally omits the ArcGIS key. A new snapshot or changed scientific scope requires a new review.
 
 ## Wind overlay verification
 
@@ -30,7 +30,53 @@ After deploying a wind-enabled candidate, run this read-only check from a termin
 )
 ```
 
-Then open **Overview → 3D** on desktop and mobile. Toggle **Santa Ana Winds** and **Station haze** independently, rotate the scene and compare the [reference views](santa-ana.md#visual-walkthrough). Check that both western station labels can be selected on a phone. A passing file check alone does not establish that the layer renders.
+For V1.2.1 local acceptance, open **Overview** on desktop and mobile. Confirm the scene, haze and wind appear automatically. Toggle **Santa Ana Winds** and **Station haze** independently, rotate the scene and compare the [reference views](santa-ana.md#visual-walkthrough). Check that both western station labels can be selected on a phone. A passing file check alone does not establish that the layer renders.
+
+## Configured local preview
+
+V1.2.1 is a local candidate awaiting owner acceptance. Public Overview now reads `/runtime.json` automatically after the monitoring snapshot is available. With a valid browser key, each new visit can request Esri basemap and elevation services, increasing usage and potential charges. Other routes make no map requests. Private research still requires explicit map activation.
+
+On clu-msi-dev, use the existing restricted development key from the ignored web environment and the approved browser origin `http://127.0.0.1:4173`. Start in the repository root with port 4173 free. The following block rebuilds the public site, verifies both serving copies and serves the browser key from memory only. Do not run automated tests against this preview.
+
+```sh
+(
+  set -eu
+  pm=548b406d76ea3d6938331717ceb8b8f82f83ce240bcb9236a9467e8ab0bbf60b
+  wind=e1132575c945d30d54c4fb6a786c86893173abf078767d688bae1a25b6b416ea
+  cd apps/web
+  VITE_ARCGIS_API_KEY='' npm run build -- --mode public
+  cp "../../data/published/$pm.json" dist/snapshot.json
+  cp "$HOME/.cache/ceii-wind/$wind.json" dist/assets/ceii-wind-20231030T15Z.json
+  echo "$pm  dist/snapshot.json" | sha256sum -c -
+  echo "$wind  dist/assets/ceii-wind-20231030T15Z.json" | sha256sum -c -
+  unset VITE_ARCGIS_API_KEY
+  node --input-type=module <<'JS'
+import { loadEnv, preview } from "vite";
+const arcgisApiKey = loadEnv("development", ".", "VITE_ARCGIS_API_KEY").VITE_ARCGIS_API_KEY?.trim();
+if (!arcgisApiKey || arcgisApiKey.startsWith("YOUR_")) throw Error("Missing local browser key");
+const server = await preview({
+  mode: "public",
+  preview: { host: "127.0.0.1", port: 4173, strictPort: true, cors: false,
+    headers: { "Referrer-Policy": "strict-origin-when-cross-origin" } },
+  plugins: [{
+    name: "local-runtime",
+    configurePreviewServer({ middlewares }) {
+      middlewares.use((req, res, next) => {
+        if (req.url !== "/runtime.json") return next();
+        res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+        res.end(JSON.stringify({ arcgisApiKey }));
+      });
+    }
+  }]
+});
+server.printUrls();
+JS
+)
+```
+
+Forward port 4173 privately from the client with `ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:4173:127.0.0.1:4173 clu-msi-dev`. Open [Overview](http://127.0.0.1:4173/) and [fine peaks](http://127.0.0.1:4173/?pm=fine&metric=peak). Use Ctrl+C in both terminals to stop.
+
+Confirm the embedded scene starts north up, showing all six stations without focusing one. Disable wind, change the statistic, select **View in 2D** and return via **View in 3D**. Wind should stay off. Select **Return to locator** to close the SDK. Check [independent wind recovery](santa-ana.md) and the live terrain checks below.
 
 ## Generate on clu-msi-dev
 
@@ -73,9 +119,9 @@ curl -fsS http://127.0.0.1:18081/snapshot.json | sha256sum
 
 Expect one web container on 127.0.0.1:18081 and the same digest. The [standalone project](../compose.public.yaml) mounts one file read-only, checks the serving copy before every Nginx start and has no backend or private network attachment. The public target runs `npm run build -- --mode public` with Vite env files disabled and the key overridden to empty. Default builds keep the private client. Only the five routes, static assets, license notices, snapshot and optional runtime JSON are served.
 
-The browser suite requires the keyless preview. It checks 1440 and 375 px, hard refreshes, selection, keyboard operation, fallback, blocked paths and malformed data. The SDK tests intercept the style and elevation services locally with dummy credentials, an empty basemap and synthetic tiles above and below sea level. They check the single 6× ground layer, displayed samples, station alignment, interaction and attribution. A 1920 × 950 expanded scene adds a synthetic ridge to check Banning visibility, natural occlusion and recovery. Screenshots stay in ignored `.cache/public-review/`. The ordinary [checks](../README.md#run-checks-before-starting-interactive-servers) use synthetic fixtures and a separate disposable generated database.
+The browser suite requires the keyless preview and the reviewed field at `~/.cache/ceii-wind/<wind-sha256>.json` on the test host. On a fresh host, save the [verified extractor output](santa-ana.md#one-reproducible-field) there under its digest. Playwright checks the file and intercepts the same-origin wind request with those bytes. It checks 1440 and 375 px, hard refreshes, selection, keyboard operation, fallback, blocked paths and malformed data. The SDK tests intercept the style and elevation services locally with dummy credentials, an empty basemap and synthetic tiles above and below sea level. They check the single 6× ground layer, displayed samples, station alignment, interaction and attribution. A 1920 × 950 expanded scene adds a synthetic ridge to check Banning visibility, natural occlusion and recovery. Screenshots stay in ignored `.cache/public-review/`. The ordinary [checks](../README.md#run-checks-before-starting-interactive-servers) use synthetic fixtures and a separate disposable generated database.
 
-**Live terrain regression check.** Use the approved local `ceii-074.sh` preview with the approved snapshot. After terrain settles, confirm six stations on opening, expansion, resize and **Reset extent** on desktop and mobile for both pollutants and statistics. Check Banning (PM10 annual 21.8 µg/m³, 58 days, PM2.5 unreported), separate western haze, teal contrast, Topographic Base labels and relief across San Jacinto to Mecca. Rotate, tilt, zoom and pan, then check list focus, **Reset north**, attribution and the 3D-only note “Terrain vertically exaggerated 6× for visualization.” Synthetic tiles cannot establish live visibility or visual quality.
+**Live terrain regression check.** Use the [configured local preview](#configured-local-preview) with the approved snapshot. After terrain settles, confirm six stations on opening, expansion, resize and **Reset extent** on desktop and mobile for both pollutants and statistics. Check Banning (PM10 annual 21.8 µg/m³, 58 days, PM2.5 unreported), separate western haze, teal contrast, Topographic Base labels and relief across San Jacinto to Mecca. Rotate, tilt, zoom and pan, then check list focus, **Reset north**, attribution and the 3D-only note “Terrain vertically exaggerated 6× for visualization.” Synthetic tiles cannot establish live visibility or visual quality.
 
 From a Mac, keep this private tunnel open in its own terminal.
 
@@ -83,7 +129,7 @@ From a Mac, keep this private tunnel open in its own terminal.
 ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:18081:127.0.0.1:18081 clu-msi-dev
 ```
 
-Open [Overview](http://127.0.0.1:18081/), select Banning (58 days), then [fine peaks](http://127.0.0.1:18081/?pm=fine&metric=peak) (three reported). The initial 3D cue and station haze need no key. On this keyless port both **3D** and **Explore in ArcGIS** should offer retry with the locator and selection intact. Refresh each route. Check Local travel and PM10 mass shares, the separate equation scenario baseline, opposite regional differences and source qualifications. Close the tunnel with Ctrl+C. On the MSI use the same shell to stop or restart only this preview.
+Open [Overview](http://127.0.0.1:18081/), select Banning (58 days), then [fine peaks](http://127.0.0.1:18081/?pm=fine&metric=peak) (three reported). On this keyless port, Overview should automatically fall back to the local locator with haze, ranking and selection intact. **Retry 3D** and **View in 2D** should return to the locator without requesting wind. Refresh each route. Check Local travel and PM10 mass shares, the separate equation scenario baseline, opposite regional differences and source qualifications. Close the tunnel with Ctrl+C. On the MSI use the same shell to stop or restart only this preview.
 
 ```sh
 public_review stop web
@@ -104,7 +150,7 @@ Retain the **keyless public web image**, one approved JSON and its independent e
 The shared browser key is visible to clients. Keep its existing basemap-styles-only privileges and exact approved local and production referrers. Leave port 18081 keyless. For production, use a host-only ignored `runtime.json` outside the build context with this one field.
 
 ```json
-{"arcgisApiKey":"YOUR_RESTRICTED_BROWSER_KEY"}
+{ "arcgisApiKey": "YOUR_RESTRICTED_BROWSER_KEY" }
 ```
 
-Mount just that file read-only at `/srv/site/runtime.json` with read permission for Nginx. Never mount an env file or put the value in build arguments, commands, logs, traces or screenshots. After opt-in, the client reads `/runtime.json` with no-store and sends only the origin as referrer to HTTPS Esri services. Keep local workers and visible attribution. Confirm live access, quotas, attribution and fallback separately on an approved origin.
+Mount just that file read-only at `/srv/site/runtime.json` with read permission for Nginx. Never mount an env file or put the value in build arguments, commands, logs, traces or screenshots. On public Overview entry and manual SDK activation, the client reads `/runtime.json` with no-store and sends only the origin as referrer to HTTPS Esri services. Keep local workers and visible attribution. Confirm live access, quotas, attribution and fallback separately on an approved origin.

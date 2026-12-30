@@ -69,7 +69,8 @@ function PublicSources({ data }: { data: Snapshot }) {
                 US Census Bureau TIGER/Line 2023 ↗
               </a>{" "}
               outline shows Riverside County (06065) for orientation. Esri
-              supplies the optional Light Gray basemap.
+              supplies Topographic Base and World Elevation in 3D and Light Gray
+              in 2D.
             </p>
           </details>
         </section>
@@ -236,7 +237,7 @@ export function Public({
     );
   return render([
     <>
-      <Monitoring data={{ ...data.monitoring, ...monitoringNotes }} />
+      <Monitoring autoScene data={{ ...data.monitoring, ...monitoringNotes }} />
       <RoadBridge local={roads.local} />
     </>,
     <RoadChart value={roads} key={size} />,

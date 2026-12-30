@@ -1,6 +1,6 @@
 # CEII V1.2 — Atmospheric Wind Visualization
 
-On Overview, open **3D** and select **Santa Ana Winds**. The field loads only on request. Switch **Station haze** off to isolate the flow, or leave it on to compare reported sites. Leaving 3D turns wind off.
+The [V1.2.1 public preview](public-demo.md#configured-local-preview) opens Overview in 3D with **Station haze** on. **Santa Ana Winds** loads automatically after scene initialization. Turn off haze to isolate the wind. Private research still requires manual activation of 3D and wind.
 
 ## Visual walkthrough
 
@@ -58,12 +58,12 @@ Mean midpoint speed `s` maps to `clamp(17 + 8.2 × s, 25, 115)` CSS pixels per s
 
 During camera motion or terrain updates, the view reprojects every other cached track. It keeps the previous cycle if the projected duration changes by less than 10%. Terrain and sight-line checks for these tracks run at most every 80 ms. Between checks, samples that shift more than 12 px are omitted. Fast moves or a new extent can temporarily leave few or no lines. The full field is redrawn after 140 ms of settled camera and ground. Visibility checks at discrete points cannot resolve every small ridge.
 
-With both switches on, the station haze core stays anchored. SceneView projects a short local downwind step on the displayed surface. Three wisps shift by 25%, 55% and 100% of a screen offset in that direction. The offset is capped at 17 CSS pixels or 20% of the nearest reported station gap, whichever is smaller. Narrow screens and weaker winds reduce it further. This symbol conveys no travel distance or downwind concentration. Reduced motion keeps static arrows and disables the 360 ms haze transition. The owner approved local visual and scientific review with all five design findings closed. Check live terrain and mobile interactions again on the [deployed build](public-demo.md#wind-overlay-verification).
+With both switches on, the station haze core stays anchored. SceneView projects a short local downwind step on the displayed surface. Three wisps shift by 25%, 55% and 100% of a screen offset in that direction. The offset is capped at 17 CSS pixels or 20% of the nearest reported station gap, whichever is smaller. Narrow screens and weaker winds reduce it further. This symbol conveys no travel distance or downwind concentration. Reduced motion keeps static arrows and disables the 360 ms haze transition. The owner approved the V1.2 local visual and scientific review with all five design findings closed. The V1.2.1 candidate still requires [local owner review](public-demo.md#configured-local-preview).
 
 ## Local acceptance
 
 Serve the pinned JSON at `/assets/ceii-wind-20231030T15Z.json` on the same origin as the frontend. For local preview, copy it into the temporary build's `dist/assets/` after building. A normal build alone does not include it. Deliver this asset separately and [verify its served bytes](public-demo.md#wind-overlay-verification). No change to the PM snapshot, API or database is required.
 
-1. Start in 2D. Enter 3D and verify no wind request until opt-in. Toggle wind, orbit, reset and expand. At north-up, look for generally southwestward flow near Mira Loma and roughly eastward flow near Palm Springs. Compare the model directions, not individual screen angles on steep slopes.
-2. Check both switch combinations independently. Compare PM10 and PM2.5 with wind off and on. No haze appears at unreported stations. Check that selection and station numbers stay intact.
-3. With reduced motion, confirm static arrows. Block the wind JSON, retry, then unblock and retry. The station view must remain available. Return to 2D and confirm the switch and overlay disappear.
+1. Open the configured public Overview. Confirm one wind request after 3D startup, six visible stations and both switches on. Orbit, reset and expand. At north-up, look for generally southwestward flow near Mira Loma and roughly eastward flow near Palm Springs. Compare the model directions, not individual screen angles on steep slopes.
+2. Check all four switch combinations. Compare PM10 and PM2.5 with wind off and on. No haze appears at unreported stations. Check that selection and station numbers stay intact.
+3. With reduced motion, confirm static arrows. Block the wind JSON, retry, then unblock and retry. The station view must remain available. Disable wind, choose **View in 2D** and confirm the wind switch and overlay disappear. Return with **View in 3D** and verify wind stays off. A fresh public visit restores both defaults.
